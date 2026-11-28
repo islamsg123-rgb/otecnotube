@@ -21,7 +21,7 @@ export default function Importar() {
           <li>Pode importar de novo quantas vezes quiser: o que já existe é atualizado, nada é duplicado.</li>
         </ol>
         <p className="adm-dica">
-          Arquivos muito grandes (mais de 4 MB) ou para copiar também as imagens: use o importador pelo computador (<code>npm run importar</code>, explicado no LEIA-ME).
+          Arquivos muito grandes (mais de 4 MB): use o importador pelo computador (<code>npm run importar</code>, explicado no LEIA-ME).
         </p>
       </div>
       <FormImportar />
