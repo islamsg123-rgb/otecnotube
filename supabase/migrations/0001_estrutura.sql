@@ -105,6 +105,8 @@ grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
 grant execute on all functions in schema public to service_role;
+-- Ninguém de fora chama as funções direto (só o servidor do site).
+revoke execute on function registrar_visualizacao(bigint), mais_lidos(int, int) from public, anon, authenticated;
 
 -- Imagens (capas e fotos das matérias): bucket público "imagens".
 insert into storage.buckets (id, name, public) values ('imagens', 'imagens', true)
