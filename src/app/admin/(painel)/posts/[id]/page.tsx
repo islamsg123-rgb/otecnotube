@@ -17,9 +17,13 @@ export default async function EditarMateria({ params, searchParams }: { params: 
     <>
       <div className="adm-topo">
         <h1>Editar matéria</h1>
-        {noAr && (
+        {noAr ? (
           <Link href={post.caminho} target="_blank" className="adm-btn sec">
             Ver no site ↗
+          </Link>
+        ) : (
+          <Link href={`/previa/${post.id}/`} target="_blank" className="adm-btn sec">
+            Ver prévia ↗
           </Link>
         )}
       </div>
