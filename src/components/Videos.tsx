@@ -16,4 +16,4 @@ export function CartaoVideo({ v }: { v: Video }) {
   );
 }
 
-export { PlayerInstagram as CartaoInstagram } from "./PlayerInstagram";
+export { GradeReels } from "./PlayerInstagram";

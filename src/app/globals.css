@@ -152,11 +152,28 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 .insta { position: relative; aspect-ratio: 9 / 16; border-radius: 6px; overflow: hidden; background: #000; }
 .insta-recorte { position: absolute; inset: 0; overflow: hidden; }
 .insta-recorte iframe { position: absolute; left: 0; top: 0; border: 0; overflow: hidden; transform-origin: 0 0; }
-.insta-expandir { position: absolute; top: 6px; right: 6px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; }
-.insta-expandir:hover { background: rgba(0, 0, 0, 0.8); }
-.insta-tela { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.88); display: grid; place-items: center; padding: 16px; }
-.insta-grande { position: relative; height: min(92vh, calc((100vw - 32px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; }
-.insta-fechar { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #fff; cursor: pointer; }
+.insta-capa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.insta-abrir { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.insta-play { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.45); color: #fff; transition: transform 0.15s; }
+.insta-play svg { width: 16px; height: 18px; margin-left: 3px; fill: currentColor; }
+.insta-abrir:hover .insta-play { transform: scale(1.1); }
+.reels { position: fixed; inset: 0; z-index: 100; background: #000; color: #fff; }
+.reels-lista { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.reels-lista::-webkit-scrollbar { display: none; }
+.reel { height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; }
+.reel-video { position: relative; height: min(100dvh, calc(100vw * 16 / 9)); aspect-ratio: 9 / 16; max-width: 100vw; overflow: hidden; background: #111; }
+.reel-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 64px 14px calc(18px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.8)); pointer-events: none; }
+.reel-info a, .reel-info button { pointer-events: auto; }
+.reel-autor { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.reel-perfil { display: flex; align-items: center; gap: 8px; min-width: 0; color: #fff; font-weight: 700; font-size: 15px; }
+.reel-perfil span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel-perfil img { width: 32px; height: 32px; flex: none; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255, 255, 255, 0.6); }
+.reel-ig { flex: none; padding: 6px 12px; border: 1.5px solid rgba(255, 255, 255, 0.8); border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.reel-ig:hover { background: rgba(255, 255, 255, 0.15); }
+.reel-legenda { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 14px; line-height: 1.4; text-align: left; white-space: pre-line; cursor: pointer; }
+.reel-legenda.aberta { display: block; max-height: 40dvh; overflow-y: auto; }
+.reels-fechar { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer; }
+.reels-setas { display: none; }
 .cat-tile { position: relative; border-radius: var(--radius); overflow: hidden; color: #fff; display: block; }
 .cat-tile .thumb { aspect-ratio: 3/2; border-radius: 0; }
 .cat-tile .lbl { position: absolute; left: 12px; bottom: 10px; right: 12px; }
@@ -254,6 +271,12 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
   .hscroll { grid-auto-columns: minmax(220px, 1fr); }
   .cat-grid { grid-template-columns: repeat(4, 1fr); }
   .insta-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .reel-video { height: min(calc(100dvh - 32px), calc(100vw * 16 / 9)); border-radius: 12px; }
+  .reels-fechar { top: 20px; left: auto; right: 24px; background: rgba(255, 255, 255, 0.15); }
+  .reels-setas { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 2; display: flex; flex-direction: column; gap: 12px; }
+  .reels-setas button { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #fff; cursor: pointer; }
+  .reels-setas button:hover { background: rgba(255, 255, 255, 0.28); }
+  .reels-setas button:disabled { opacity: 0.3; cursor: default; }
   .insta { border-radius: var(--radius); }
   .row { grid-template-columns: 1fr 168px; }
   .row .thumb { aspect-ratio: 16/10; }

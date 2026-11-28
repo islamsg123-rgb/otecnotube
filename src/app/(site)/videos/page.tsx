@@ -3,7 +3,8 @@ import { configuracoes } from "@/lib/dados";
 import { videosDoCanal } from "@/lib/youtube";
 import { lerLinkInstagram, type VideoInstagram } from "@/lib/instagram";
 import { CabecalhoSecao, Vazio } from "@/components/CartoesPost";
-import { CartaoVideo, CartaoInstagram } from "@/components/Videos";
+import { CartaoVideo, GradeReels } from "@/components/Videos";
+import { dadosInstagram } from "@/lib/instagram-dados";
 
 export const revalidate = 3600;
 export const metadata: Metadata = { title: "Vídeos", alternates: { canonical: "/videos/" } };
@@ -12,16 +13,18 @@ export default async function Videos() {
   const config = await configuracoes();
   const videos = await videosDoCanal(config.youtubeCanalId);
   const insta = (config.instagramVideos ?? []).map(lerLinkInstagram).filter(Boolean) as VideoInstagram[];
+  const reels = await Promise.all(
+    insta.map(async (v) => {
+      const d = await dadosInstagram(v);
+      return { v, usuario: d.usuario, legenda: d.legenda, temCapa: !!d.capa, temFoto: !!d.foto };
+    }),
+  );
   return (
     <div className="col">
       {insta.length > 0 && (
         <section>
           <CabecalhoSecao titulo="No Instagram" h1={!videos.length} />
-          <div className="insta-grid">
-            {insta.map((v) => (
-              <CartaoInstagram key={v.codigo} v={v} />
-            ))}
-          </div>
+          <GradeReels itens={reels} />
         </section>
       )}
       {(videos.length > 0 || !insta.length) && (
