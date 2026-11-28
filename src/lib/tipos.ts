@@ -1,4 +1,5 @@
-export type StatusPost = "rascunho" | "publicado";
+/** "lixeira" = excluída pelo painel; pode ser restaurada. */
+export type StatusPost = "rascunho" | "publicado" | "lixeira";
 /** "post" = matéria (aparece nas listas); "pagina" = página fixa, como Sobre ou Política de Privacidade. */
 export type TipoPost = "post" | "pagina";
 
@@ -41,6 +42,10 @@ export interface Post {
   seoDescricao: string | null;
   videoUrl: string | null;
   visualizacoes: number;
+  /** Fica sempre no topo da editoria. */
+  fixado: boolean;
+  /** Posição escolhida no painel dentro da editoria (vazio = matéria nova, entra logo abaixo das fixadas). */
+  posicao: number | null;
 }
 
 /** Versão leve usada em listas (sem o texto completo). */
@@ -70,6 +75,10 @@ export interface Configuracoes {
   instagramFoto: string;
   /** Legenda de cada vídeo, pelo código do Reel. */
   instagramLegendas: Record<string, string>;
+  /** Ordem dos destaques do topo da página inicial (ids das matérias). */
+  ordemDestaques: number[];
+  /** Ordem das matérias marcadas "em alta" (ids). */
+  ordemEmAlta: number[];
   mostrarTicker: boolean;
 }
 
@@ -93,5 +102,16 @@ export const CONFIG_PADRAO: Configuracoes = {
   instagramUsuario: "",
   instagramFoto: "",
   instagramLegendas: {},
+  ordemDestaques: [],
+  ordemEmAlta: [],
   mostrarTicker: true,
 };
+
+export interface Estatisticas {
+  total: { visitantes: number; visualizacoes: number };
+  anterior: { visitantes: number; visualizacoes: number };
+  porDia: { dia: string; visitantes: number; visualizacoes: number }[];
+  paginas: { caminho: string; visualizacoes: number; visitantes: number }[];
+  origens: { origem: string; visitantes: number; visualizacoes: number }[];
+  dispositivos: { dispositivo: string; visitantes: number; visualizacoes: number }[];
+}

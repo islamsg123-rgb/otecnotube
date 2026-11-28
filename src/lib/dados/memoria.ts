@@ -1,5 +1,5 @@
 import type { Banco, NovoPost } from "./banco";
-import type { Categoria, Configuracoes, Post, PostResumo, Redirecionamento } from "../tipos";
+import type { Categoria, Configuracoes, Estatisticas, Post, PostResumo, Redirecionamento } from "../tipos";
 import { CATEGORIAS_EXEMPLO, postsExemplo } from "./exemplo";
 
 /**
@@ -15,6 +15,8 @@ interface Memoria {
   newsletter: Map<string, string>;
   viewsDia: Map<string, number>; // "id|AAAA-MM-DD"
   imagens: Map<string, { dados: Buffer; tipo: string }>;
+  acessos: Map<string, { visualizacoes: number; visitantes: number }>; // "dia|caminho|origem|dispositivo"
+  statusAntes: Map<number, "rascunho" | "publicado">;
   proximoId: number;
 }
 
@@ -29,6 +31,8 @@ export const mem: Memoria = (g.__tecnotubeDemo ??= (() => {
     newsletter: new Map(),
     viewsDia: new Map(),
     imagens: new Map(),
+    acessos: new Map(),
+    statusAntes: new Map(),
     proximoId: 1000,
   };
 })());
@@ -41,6 +45,11 @@ const publicados = () =>
   [...mem.posts.values()]
     .filter((p) => p.status === "publicado" && p.publicadoEm && new Date(p.publicadoEm).getTime() <= Date.now())
     .sort((a, b) => (b.publicadoEm ?? "").localeCompare(a.publicadoEm ?? ""));
+/** Fixadas primeiro; depois as novas (sem posição) por data; depois a ordem escolhida. */
+const ordemManual = (a: Post, b: Post) =>
+  Number(b.fixado) - Number(a.fixado) ||
+  (a.posicao ?? -1) - (b.posicao ?? -1) ||
+  (b.publicadoEm ?? "").localeCompare(a.publicadoEm ?? "");
 const hoje = (deslocDias = 0) => new Date(Date.now() - deslocDias * 86400000).toISOString().slice(0, 10);
 const sem = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -51,6 +60,7 @@ export const bancoMemoria: Banco = {
     if (f.tag) l = l.filter((p) => p.tags.some((t) => sem(t) === sem(f.tag!)));
     if (f.destaque !== undefined) l = l.filter((p) => p.destaque === f.destaque);
     if (f.excluirIds?.length) l = l.filter((p) => !f.excluirIds!.includes(p.id));
+    if (f.ordemManual) l = [...l].sort(ordemManual);
     const ini = f.deslocamento ?? 0;
     return { posts: l.slice(ini, ini + (f.limite ?? 20)).map(resumo), total: l.length };
   },
@@ -88,7 +98,9 @@ export const bancoMemoria: Banco = {
   },
   async listarAdmin(f) {
     let l = [...mem.posts.values()].sort((a, b) => (b.publicadoEm ?? b.atualizadoEm).localeCompare(a.publicadoEm ?? a.atualizadoEm));
-    if (f.status) l = l.filter((p) => p.status === f.status);
+    l = f.status ? l.filter((p) => p.status === f.status) : l.filter((p) => p.status !== "lixeira");
+    if (f.categoriaId) l = l.filter((p) => p.categoriaId === f.categoriaId);
+    if (f.ordenar === "leituras") l = [...l].sort((a, b) => b.visualizacoes - a.visualizacoes);
     if (f.busca) l = l.filter((p) => sem(p.titulo).includes(sem(f.busca!)));
     const ini = f.deslocamento ?? 0;
     return { posts: l.slice(ini, ini + (f.limite ?? 30)).map(resumo), total: l.length };
@@ -99,12 +111,48 @@ export const bancoMemoria: Banco = {
   async salvarPost(p: NovoPost) {
     const id = p.id ?? mem.proximoId++;
     const antigo = mem.posts.get(id);
-    const novo: Post = { ...p, id, visualizacoes: antigo?.visualizacoes ?? 0, atualizadoEm: new Date().toISOString() };
+    const novo: Post = { ...p, id, visualizacoes: antigo?.visualizacoes ?? 0, fixado: antigo?.fixado ?? false, posicao: antigo?.posicao ?? null, atualizadoEm: new Date().toISOString() };
     mem.posts.set(id, novo);
     return novo;
   },
   async excluirPost(id) {
     mem.posts.delete(id);
+  },
+  async moverParaLixeira(ids) {
+    for (const id of ids) {
+      const p = mem.posts.get(id);
+      if (p && p.status !== "lixeira") {
+        mem.statusAntes.set(id, p.status);
+        p.status = "lixeira";
+      }
+    }
+  },
+  async restaurarDaLixeira(ids) {
+    for (const id of ids) {
+      const p = mem.posts.get(id);
+      if (p?.status === "lixeira") p.status = mem.statusAntes.get(id) ?? "rascunho";
+    }
+  },
+  async atualizarEmLote(ids, mudar) {
+    for (const id of ids) {
+      const p = mem.posts.get(id);
+      if (!p || p.status === "lixeira") continue;
+      if (mudar.categoriaId !== undefined) p.categoriaId = mudar.categoriaId;
+      if (mudar.status) p.status = mudar.status;
+      if (mudar.status === "publicado" && !p.publicadoEm) p.publicadoEm = new Date().toISOString();
+    }
+  },
+  async salvarOrdemCategoria(itens) {
+    itens.forEach((it, i) => {
+      const p = mem.posts.get(it.id);
+      if (p) Object.assign(p, { posicao: i + 1, fixado: it.fixado });
+    });
+  },
+  async definirMarcadas(campo, ids) {
+    for (const p of mem.posts.values()) p[campo] = ids.includes(p.id);
+  },
+  async titulosPorCaminhos(caminhos) {
+    return new Map([...mem.posts.values()].filter((p) => caminhos.includes(p.caminho)).map((p) => [p.caminho, p.titulo]));
   },
   async registrarVisualizacao(id) {
     const p = mem.posts.get(id);
@@ -132,6 +180,12 @@ export const bancoMemoria: Banco = {
     const nova = { ...c, id };
     mem.categorias.set(id, nova);
     return nova;
+  },
+  async salvarOrdemCategorias(ids) {
+    ids.forEach((id, i) => {
+      const c = mem.categorias.get(id);
+      if (c) c.ordem = i + 1;
+    });
   },
   async excluirCategoria(id) {
     mem.categorias.delete(id);
@@ -163,6 +217,51 @@ export const bancoMemoria: Banco = {
   },
   async listarNewsletter() {
     return [...mem.newsletter].map(([email, criadoEm]) => ({ email, criadoEm }));
+  },
+
+  async registrarAcesso(caminho, origem, dispositivo, novo) {
+    const k = [hoje(), caminho, origem, dispositivo].join("|");
+    const a = mem.acessos.get(k) ?? { visualizacoes: 0, visitantes: 0 };
+    a.visualizacoes++;
+    if (novo) a.visitantes++;
+    mem.acessos.set(k, a);
+  },
+  async estatisticas(dias) {
+    const desde = hoje(dias - 1);
+    const antesDe = hoje(2 * dias - 1);
+    const soma = <K extends string>(chave: (p: string[]) => string, nome: K) => {
+      const m = new Map<string, { visitantes: number; visualizacoes: number }>();
+      for (const [k, v] of mem.acessos) {
+        const p = k.split("|");
+        if (p[0] < desde) continue;
+        const c = chave(p);
+        const a = m.get(c) ?? { visitantes: 0, visualizacoes: 0 };
+        a.visitantes += v.visitantes;
+        a.visualizacoes += v.visualizacoes;
+        m.set(c, a);
+      }
+      return [...m].map(([c, v]) => ({ [nome]: c, ...v }) as Record<K, string> & { visitantes: number; visualizacoes: number });
+    };
+    const total = { visitantes: 0, visualizacoes: 0 };
+    const anterior = { visitantes: 0, visualizacoes: 0 };
+    for (const [k, v] of mem.acessos) {
+      const dia = k.split("|")[0];
+      const alvo = dia >= desde ? total : dia >= antesDe ? anterior : null;
+      if (alvo) {
+        alvo.visitantes += v.visitantes;
+        alvo.visualizacoes += v.visualizacoes;
+      }
+    }
+    const porVis = (a: { visualizacoes: number }, b: { visualizacoes: number }) => b.visualizacoes - a.visualizacoes;
+    const r: Estatisticas = {
+      total,
+      anterior,
+      porDia: soma((p) => p[0], "dia").sort((a, b) => a.dia.localeCompare(b.dia)),
+      paginas: soma((p) => p[1], "caminho").sort(porVis).slice(0, 50),
+      origens: soma((p) => p[2], "origem").sort((a, b) => b.visitantes - a.visitantes),
+      dispositivos: soma((p) => p[3], "dispositivo").sort((a, b) => b.visitantes - a.visitantes),
+    };
+    return r;
   },
 
   async enviarImagem(caminho, arquivo, tipo) {

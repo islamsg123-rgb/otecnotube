@@ -71,6 +71,8 @@ export function postsExemplo(agora = Date.now()): Post[] {
       seoDescricao: null,
       videoUrl: null,
       visualizacoes: views,
+      fixado: false,
+      posicao: null,
     };
   });
 }

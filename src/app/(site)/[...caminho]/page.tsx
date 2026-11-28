@@ -79,7 +79,7 @@ export default async function PaginaPorEndereco({ params }: Props) {
     case "tag": {
       const config = await configuracoes();
       const cats = new Map((await categorias()).map((c) => [c.id, c]));
-      const filtro = rota.tipo === "categoria" ? { categoriaId: rota.categoria.id } : { tag: rota.tag };
+      const filtro = rota.tipo === "categoria" ? { categoriaId: rota.categoria.id, ordemManual: true } : { tag: rota.tag };
       const { posts, total } = await banco.listarPublicados({ ...filtro, limite: POR_PAGINA, deslocamento: (rota.pagina - 1) * POR_PAGINA });
       if (!posts.length && rota.pagina > 1) notFound();
       const titulo = rota.tipo === "categoria" ? rota.categoria.nome : `#${rota.tag}`;

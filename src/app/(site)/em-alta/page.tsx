@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { banco, categorias, configuracoes } from "@/lib/dados";
+import { categorias, configuracoes, emAlta } from "@/lib/dados";
 import { CabecalhoSecao, Ranking, Vazio } from "@/components/CartoesPost";
 import { Anuncio } from "@/components/Anuncio";
 import { Newsletter } from "@/components/Newsletter";
@@ -9,7 +9,7 @@ export const revalidate = 300;
 export const metadata: Metadata = { title: "Em alta: as mais lidas", alternates: { canonical: "/em-alta/" } };
 
 export default async function EmAlta() {
-  const [lista, cats, config] = await Promise.all([banco.maisLidos(1, 10), categorias(), configuracoes()]);
+  const [lista, cats, config] = await Promise.all([emAlta(1, 10), categorias(), configuracoes()]);
   const mapa = new Map(cats.map((c) => [c.id, c]));
   const tags = [...new Set(lista.flatMap((p) => p.tags))].slice(0, 10);
   return (

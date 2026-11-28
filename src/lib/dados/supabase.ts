@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Banco } from "./banco";
-import type { Categoria, Configuracoes, Post, PostResumo } from "../tipos";
+import type { Categoria, Configuracoes, Estatisticas, Post, PostResumo } from "../tipos";
 import { urlSupabase } from "../supabase-url";
 
 let cliente: SupabaseClient | null = null;
@@ -11,7 +11,7 @@ export function db(): SupabaseClient {
 }
 
 const CAMPOS_RESUMO =
-  "id, wp_id, tipo, titulo, slug, caminho, resumo, capa_url, capa_alt, categoria_id, tags, autor, status, publicado_em, atualizado_em, destaque, em_alta, seo_titulo, seo_descricao, video_url, visualizacoes";
+  "id, wp_id, tipo, titulo, slug, caminho, resumo, capa_url, capa_alt, categoria_id, tags, autor, status, publicado_em, atualizado_em, destaque, em_alta, seo_titulo, seo_descricao, video_url, visualizacoes, fixado, posicao";
 
 type Linha = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -38,6 +38,8 @@ function paraResumo(l: Linha): PostResumo {
     seoDescricao: l.seo_descricao,
     videoUrl: l.video_url,
     visualizacoes: Number(l.visualizacoes ?? 0),
+    fixado: Boolean(l.fixado),
+    posicao: l.posicao == null ? null : Number(l.posicao),
   };
 }
 const paraPost = (l: Linha): Post => ({ ...paraResumo(l), conteudo: l.conteudo ?? "" });
@@ -79,6 +81,7 @@ export const bancoSupabase: Banco = {
     if (f.destaque !== undefined) q = q.eq("destaque", f.destaque);
     if (f.excluirIds?.length) q = q.not("id", "in", `(${f.excluirIds.join(",")})`);
     const ini = f.deslocamento ?? 0;
+    if (f.ordemManual) q = q.order("fixado", { ascending: false }).order("posicao", { ascending: true, nullsFirst: true });
     const r = await q.order("publicado_em", { ascending: false }).range(ini, ini + (f.limite ?? 20) - 1);
     return { posts: faixa(r).map(paraResumo), total: r.count ?? 0 };
   },
@@ -117,9 +120,12 @@ export const bancoSupabase: Banco = {
   },
   async listarAdmin(f) {
     let q = db().from("posts").select(CAMPOS_RESUMO, { count: "exact" });
-    if (f.status) q = q.eq("status", f.status);
+    q = f.status ? q.eq("status", f.status) : q.neq("status", "lixeira");
+    if (f.categoriaId) q = q.eq("categoria_id", f.categoriaId);
     if (f.busca && limparTermo(f.busca)) q = q.ilike("titulo", `%${limparTermo(f.busca)}%`);
     const ini = f.deslocamento ?? 0;
+    if (f.ordenar === "leituras") q = q.order("visualizacoes", { ascending: false });
+    if (f.status === "lixeira") q = q.order("excluido_em", { ascending: false });
     const r = await q
       .order("publicado_em", { ascending: false, nullsFirst: true })
       .order("atualizado_em", { ascending: false })
@@ -161,6 +167,47 @@ export const bancoSupabase: Banco = {
   },
   async excluirPost(id) {
     ok(await db().from("posts").delete().eq("id", id));
+  },
+  async moverParaLixeira(ids) {
+    if (!ids.length) return;
+    const linhas = (ok(await db().from("posts").select("id, status").in("id", ids).neq("status", "lixeira")) ?? []) as Linha[];
+    const agora = new Date().toISOString();
+    for (const st of ["rascunho", "publicado"]) {
+      const grupo = linhas.filter((l) => l.status === st).map((l) => l.id);
+      if (grupo.length) ok(await db().from("posts").update({ status: "lixeira", status_antes: st, excluido_em: agora }).in("id", grupo));
+    }
+  },
+  async restaurarDaLixeira(ids) {
+    if (!ids.length) return;
+    const linhas = (ok(await db().from("posts").select("id, status_antes").in("id", ids).eq("status", "lixeira")) ?? []) as Linha[];
+    for (const st of ["rascunho", "publicado"]) {
+      const grupo = linhas.filter((l) => (l.status_antes === "publicado" ? "publicado" : "rascunho") === st).map((l) => l.id);
+      if (grupo.length) ok(await db().from("posts").update({ status: st, status_antes: null, excluido_em: null }).in("id", grupo));
+    }
+  },
+  async atualizarEmLote(ids, mudar) {
+    if (!ids.length) return;
+    const linha: Linha = {};
+    if (mudar.categoriaId !== undefined) linha.categoria_id = mudar.categoriaId;
+    if (mudar.status) linha.status = mudar.status;
+    if (!Object.keys(linha).length) return;
+    linha.atualizado_em = new Date().toISOString();
+    ok(await db().from("posts").update(linha).in("id", ids).neq("status", "lixeira"));
+    // Publicadas agora, sem data: entram com a data de hoje.
+    if (mudar.status === "publicado") ok(await db().from("posts").update({ publicado_em: new Date().toISOString() }).in("id", ids).is("publicado_em", null));
+  },
+  async salvarOrdemCategoria(itens) {
+    await Promise.all(itens.map((it, i) => db().from("posts").update({ posicao: i + 1, fixado: it.fixado }).eq("id", it.id).then(ok)));
+  },
+  async definirMarcadas(campo, ids) {
+    const col = campo === "destaque" ? "destaque" : "em_alta";
+    ok(await db().from("posts").update({ [col]: false }).eq(col, true));
+    if (ids.length) ok(await db().from("posts").update({ [col]: true }).in("id", ids));
+  },
+  async titulosPorCaminhos(caminhos) {
+    if (!caminhos.length) return new Map();
+    const r = (ok(await db().from("posts").select("caminho, titulo").in("caminho", caminhos)) ?? []) as Linha[];
+    return new Map(r.map((l) => [l.caminho as string, l.titulo as string]));
   },
   async registrarVisualizacao(id) {
     ok(await db().rpc("registrar_visualizacao", { p_post: id }));
@@ -207,6 +254,9 @@ export const bancoSupabase: Banco = {
   async excluirCategoria(id) {
     ok(await db().from("categorias").delete().eq("id", id));
   },
+  async salvarOrdemCategorias(ids) {
+    await Promise.all(ids.map((id, i) => db().from("categorias").update({ ordem: i + 1 }).eq("id", id).then(ok)));
+  },
 
   async obterRedirecionamento(origem) {
     const l = ok(await db().from("redirecionamentos").select("*").eq("origem", origem).maybeSingle()) as Linha | null;
@@ -238,6 +288,22 @@ export const bancoSupabase: Banco = {
   async listarNewsletter() {
     const r = ok(await db().from("newsletter").select("*").order("criado_em", { ascending: false })) as Linha[];
     return r.map((l) => ({ email: l.email, criadoEm: l.criado_em }));
+  },
+
+  async registrarAcesso(caminho, origem, dispositivo, novo) {
+    ok(await db().rpc("registrar_acesso", { p_caminho: caminho, p_origem: origem, p_dispositivo: dispositivo, p_novo: novo }));
+  },
+  async estatisticas(dias) {
+    const r = ok(await db().rpc("estatisticas", { p_dias: dias })) as Estatisticas;
+    const n = (x: unknown) => Number(x ?? 0);
+    return {
+      total: { visitantes: n(r.total?.visitantes), visualizacoes: n(r.total?.visualizacoes) },
+      anterior: { visitantes: n(r.anterior?.visitantes), visualizacoes: n(r.anterior?.visualizacoes) },
+      porDia: (r.porDia ?? []).map((d) => ({ dia: d.dia, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
+      paginas: (r.paginas ?? []).map((d) => ({ caminho: d.caminho, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
+      origens: (r.origens ?? []).map((d) => ({ origem: d.origem, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
+      dispositivos: (r.dispositivos ?? []).map((d) => ({ dispositivo: d.dispositivo, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
+    };
   },
 
   async enviarImagem(caminho, arquivo, tipo) {

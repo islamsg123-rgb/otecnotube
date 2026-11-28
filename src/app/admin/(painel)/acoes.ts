@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdmin } from "@/lib/admin";
 import { banco, categoriaPorId, configuracoes } from "@/lib/dados";
+import type { NovoPost } from "@/lib/dados/banco";
 import { deCampoData } from "@/lib/datas-form";
 import { limparHtml } from "@/lib/html";
 import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
@@ -82,7 +83,7 @@ export async function salvarPost(_: EstadoPost, f: FormData): Promise<EstadoPost
   }
   if (await banco.caminhoEmUso(caminho, id)) return { erro: `Já existe outra matéria no endereço ${caminho}.` };
 
-  const dados: Omit<Post, "id" | "atualizadoEm" | "visualizacoes"> & { id?: number } = {
+  const dados: NovoPost = {
     id,
     wpId: antigo?.wpId ?? null,
     tipo: txt(f, "tipo") === "pagina" ? "pagina" : "post",
@@ -122,15 +123,98 @@ export async function salvarPost(_: EstadoPost, f: FormData): Promise<EstadoPost
   redirect(`/admin/posts/${salvo.id}/?salvo=1`);
 }
 
+/** "Excluir" no editor: vai para a lixeira (dá para restaurar). */
 export async function excluirPost(f: FormData) {
   await exigirAdmin();
   const id = Number(f.get("id"));
   const p = await banco.postPorId(id);
   if (p) {
-    await banco.excluirPost(id);
+    await banco.moverParaLixeira([id]);
     atualizarSite(p.caminho);
   }
-  redirect("/admin/?excluido=1");
+  redirect("/admin/?feito=lixeira");
+}
+
+export async function restaurarPost(f: FormData) {
+  await exigirAdmin();
+  const id = Number(f.get("id"));
+  await banco.restaurarDaLixeira([id]);
+  const p = await banco.postPorId(id);
+  atualizarSite(p?.caminho);
+  redirect(`/admin/posts/${id}/?restaurado=1`);
+}
+
+/** Lê a lista enviada pela ListaOrdenavel. */
+function lerOrdem(f: FormData, nome: string): { id: number; fixado: boolean }[] {
+  try {
+    const l = JSON.parse(String(f.get(nome) ?? "[]"));
+    if (!Array.isArray(l)) return [];
+    return l
+      .map((x) => ({ id: Number(x?.id), fixado: Boolean(x?.fixado) }))
+      .filter((x) => Number.isInteger(x.id) && x.id > 0)
+      .slice(0, 1000);
+  } catch {
+    return [];
+  }
+}
+
+const ACOES_LOTE = ["lixeira", "publicar", "rascunho", "editoria", "restaurar", "excluir"] as const;
+
+/** Ações em várias matérias de uma vez (lista do painel). */
+export async function acaoEmLote(f: FormData) {
+  await exigirAdmin();
+  const ids = f.getAll("ids").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const acao = txt(f, "acao") as (typeof ACOES_LOTE)[number];
+  const voltar = txt(f, "voltar").startsWith("/admin/") ? txt(f, "voltar") : "/admin/";
+  if (!ids.length || !ACOES_LOTE.includes(acao)) redirect(voltar);
+  if (acao === "lixeira") await banco.moverParaLixeira(ids);
+  else if (acao === "restaurar") await banco.restaurarDaLixeira(ids);
+  else if (acao === "publicar") await banco.atualizarEmLote(ids, { status: "publicado" });
+  else if (acao === "rascunho") await banco.atualizarEmLote(ids, { status: "rascunho" });
+  else if (acao === "editoria") {
+    const cat = Number(txt(f, "categoriaId"));
+    await banco.atualizarEmLote(ids, { categoriaId: cat > 0 ? cat : null });
+  } else if (acao === "excluir") {
+    // Apagar de vez só vale para o que já está na lixeira.
+    for (const id of ids) {
+      const p = await banco.postPorId(id);
+      if (p?.status === "lixeira") await banco.excluirPost(id);
+    }
+  }
+  atualizarSite();
+  const sep = voltar.includes("?") ? "&" : "?";
+  redirect(`${voltar}${sep}feito=${acao}&n=${ids.length}`);
+}
+
+/* ---------- Ordem ---------- */
+
+export async function salvarOrdemMaterias(f: FormData) {
+  await exigirAdmin();
+  const catId = Number(txt(f, "categoriaId"));
+  const cat = await categoriaPorId(catId);
+  if (!cat) redirect("/admin/categorias/");
+  await banco.salvarOrdemCategoria(lerOrdem(f, "ordem"));
+  const config = await configuracoes();
+  atualizarSite(`/${config.baseCategoria}/${cat.slug}/`);
+  redirect(`/admin/categorias/${catId}/?salvo=1`);
+}
+
+export async function salvarOrdemEditorias(f: FormData) {
+  await exigirAdmin();
+  await banco.salvarOrdemCategorias(lerOrdem(f, "ordem").map((x) => x.id));
+  atualizarSite();
+  redirect("/admin/categorias/?salvo=1");
+}
+
+export async function salvarPaginaInicial(f: FormData) {
+  await exigirAdmin();
+  const destaques = lerOrdem(f, "destaques").map((x) => x.id).slice(0, 20);
+  const emAlta = lerOrdem(f, "emAlta").map((x) => x.id).slice(0, 20);
+  await banco.definirMarcadas("destaque", destaques);
+  await banco.definirMarcadas("emAlta", emAlta);
+  await banco.salvarConfiguracoes({ ordemDestaques: destaques, ordemEmAlta: emAlta });
+  atualizarSite("/", "/em-alta/");
+  redirect("/admin/inicio/?salvo=1");
 }
 
 export async function enviarImagemEditor(f: FormData): Promise<{ url?: string; erro?: string }> {

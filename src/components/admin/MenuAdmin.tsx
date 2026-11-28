@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 const ITENS = [
   { href: "/admin/", nome: "Matérias" },
   { href: "/admin/posts/novo/", nome: "+ Nova matéria" },
+  { href: "/admin/inicio/", nome: "Página inicial" },
   { href: "/admin/categorias/", nome: "Editorias" },
+  { href: "/admin/estatisticas/", nome: "Estatísticas" },
   { href: "/admin/redirecionamentos/", nome: "Redirecionamentos" },
   { href: "/admin/newsletter/", nome: "Newsletter" },
   { href: "/admin/importar/", nome: "Importar do WordPress" },

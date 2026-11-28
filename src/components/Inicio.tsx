@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { banco, categorias, configuracoes } from "@/lib/dados";
+import { banco, categorias, configuracoes, destaquesDoTopo, emAlta } from "@/lib/dados";
 import { videosDoCanal } from "@/lib/youtube";
 import { Anuncio } from "./Anuncio";
 import { CabecalhoSecao, Destaques, ListaPosts, MiniPost, Ranking, Vazio } from "./CartoesPost";
@@ -10,7 +10,7 @@ export const POR_PAGINA = 12;
 
 export async function Lateral() {
   const cats = new Map((await categorias()).map((c) => [c.id, c]));
-  const alta = await banco.maisLidos(2, 5);
+  const alta = await emAlta(2, 5);
   return (
     <aside className="col aside">
       {alta.length > 0 && (
@@ -58,7 +58,7 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
   }
 
   const [destaques, recentes, videos] = await Promise.all([
-    banco.listarPublicados({ destaque: true, limite: 3 }),
+    destaquesDoTopo(5).then((posts) => ({ posts })),
     banco.listarPublicados({ limite: POR_PAGINA + 6 }),
     videosDoCanal(config.youtubeCanalId),
   ]);

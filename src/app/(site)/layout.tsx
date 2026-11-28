@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { Icone } from "@/components/Icones";
 import { AbasInferiores, BotaoSalvos, BotaoTema, Chips, MenuTopo, Ticker } from "@/components/Navegacao";
 import { Toast } from "@/components/Toast";
+import { Rastreador } from "@/components/Rastreador";
 
 export default async function LayoutSite({ children }: { children: React.ReactNode }) {
   const [cats, config, ultimas] = await Promise.all([categorias(), configuracoes(), banco.listarPublicados({ limite: 5 })]);
@@ -15,6 +16,7 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
       {config.adsenseCliente && (
         <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${config.adsenseCliente}`} crossOrigin="anonymous" />
       )}
+      <Rastreador />
       {bancoEmDemonstracao && <div className="aviso-demo">Modo demonstração: matérias de exemplo. O banco de dados ainda não foi ligado.</div>}
       <header className="top">
         <div className="wrap gutter">
