@@ -27,6 +27,7 @@ export function CartaoInstagram({ v }: { v: VideoInstagram }) {
         loading="lazy"
         allow="autoplay; encrypted-media; picture-in-picture; clipboard-write"
         allowFullScreen
+        scrolling="no"
       />
     </div>
   );
