@@ -10,7 +10,9 @@ export const maxDuration = 60;
 /** Quantas vezes por dia cada pessoa pode usar o "Melhorar com IA". */
 const LIMITE_DIA = Number(process.env.CURRICULO_LIMITE_DIA) || 5;
 /** Modelo da IA. Dá para trocar na Vercel (ANTHROPIC_MODEL) sem mexer no código. */
-const MODELO = process.env.ANTHROPIC_MODEL?.trim() || "claude-opus-5-5";
+const MODELO = process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-5-5";
+/** O Haiku não tem troca automática de modelo quando recusa; os outros têm. */
+const COM_RESERVA = !MODELO.startsWith("claude-haiku");
 
 const INSTRUCOES = `Você é um especialista em recrutamento no Brasil e ajuda pessoas comuns a montar o currículo.
 A pessoa escreveu as informações do jeito dela, às vezes com erros ou gírias. Sua tarefa:
@@ -79,8 +81,7 @@ export async function POST(req: Request) {
     const r = await cliente.beta.messages.parse({
       model: MODELO,
       max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...(COM_RESERVA ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       output_config: { effort: "low", format: betaZodOutputFormat(respostaIA) },
       system: INSTRUCOES,
       messages: [{ role: "user", content: montarTexto(pedido) }],
