@@ -1,0 +1,14 @@
+import type { MetadataRoute } from "next";
+import { banco, categorias, configuracoes } from "@/lib/dados";
+import { urlAbsoluta } from "@/lib/site";
+
+export const revalidate = 900;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [posts, cats, config] = await Promise.all([banco.paraSitemap(), categorias(), configuracoes()]);
+  return [
+    { url: urlAbsoluta("/"), changeFrequency: "hourly", priority: 1 },
+    ...cats.filter((c) => c.total > 0).map((c) => ({ url: urlAbsoluta(`/${config.baseCategoria}/${c.slug}/`), changeFrequency: "daily" as const, priority: 0.6 })),
+    ...posts.slice(0, 49000).map((p) => ({ url: urlAbsoluta(p.caminho), lastModified: p.atualizadoEm, priority: 0.8 })),
+  ];
+}

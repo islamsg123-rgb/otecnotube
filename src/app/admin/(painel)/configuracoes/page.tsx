@@ -1,0 +1,138 @@
+import type { Metadata } from "next";
+import { configuracoes } from "@/lib/dados";
+import { ESTRUTURAS_COMUNS } from "@/lib/permalink";
+import { salvarConfiguracoes } from "../acoes";
+import { lerLinkInstagram, type VideoInstagram } from "@/lib/instagram";
+
+export const metadata: Metadata = { title: "Configurações" };
+
+const NOMES_POSICAO = {
+  topo_lista: "Início, entre os destaques e a lista",
+  meio_artigo: "Meio da matéria (depois do 2º parágrafo)",
+  fim_artigo: "Fim da matéria (antes do “Leia também”)",
+  lateral: "Lateral (computador) / entre blocos (celular)",
+} as const;
+
+export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ salvo?: string }> }) {
+  const [c, sp] = await Promise.all([configuracoes(), searchParams]);
+  const comum = ESTRUTURAS_COMUNS.some((e) => e.valor === c.permalink);
+  const reels = (c.instagramVideos ?? []).map(lerLinkInstagram).filter(Boolean) as VideoInstagram[];
+  return (
+    <>
+      <div className="adm-topo">
+        <h1>Configurações</h1>
+      </div>
+      {sp.salvo && <p className="adm-ok">Salvo!</p>}
+      <form action={salvarConfiguracoes} className="adm-form">
+        <fieldset>
+          <legend>Links permanentes (igual ao WordPress)</legend>
+          <p className="adm-dica">
+            Escolha o MESMO formato que está no WordPress em Configurações › Links permanentes. Vale para as matérias novas; as importadas mantêm o endereço exato que já tinham.
+          </p>
+          {ESTRUTURAS_COMUNS.map((e) => (
+            <label key={e.valor} className="adm-check">
+              <input type="radio" name="permalink" value={e.valor} defaultChecked={c.permalink === e.valor} /> {e.nome} <code>{e.exemplo}</code>
+            </label>
+          ))}
+          <label className="adm-check">
+            <input type="radio" name="permalink" value="personalizado" defaultChecked={!comum} /> Personalizado:
+            <input name="permalinkPersonalizado" defaultValue={comum ? "" : c.permalink} placeholder="/%category%/%year%/%postname%/" />
+          </label>
+          <div className="adm-linha">
+            <label>
+              Base das editorias
+              <input name="baseCategoria" defaultValue={c.baseCategoria} />
+            </label>
+            <label>
+              Base das tags
+              <input name="baseTag" defaultValue={c.baseTag} />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Google Analytics</legend>
+          <label>
+            Tag do Google (GT-… ou G-…)
+            <input name="googleTag" defaultValue={c.googleTag} placeholder="G-XXXXXXXXXX" />
+          </label>
+          <p className="adm-dica">É a mesma tag que o WordPress usava, então as estatísticas do Google Analytics continuam no mesmo lugar. Deixe vazio para desligar.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Google AdSense</legend>
+          <label>
+            Código do editor (ca-pub-…)
+            <input name="adsenseCliente" defaultValue={c.adsenseCliente} placeholder="ca-pub-0000000000000000" />
+          </label>
+          <p className="adm-dica">
+            Crie um bloco de anúncio para cada posição no AdSense (Anúncios › Por bloco de anúncios) e cole o número do “data-ad-slot”. Posição vazia = sem anúncio ali.
+          </p>
+          {(Object.keys(NOMES_POSICAO) as (keyof typeof NOMES_POSICAO)[]).map((p) => (
+            <label key={p}>
+              {NOMES_POSICAO[p]}
+              <input name={`slot_${p}`} defaultValue={c.adsenseSlots[p] ?? ""} placeholder="1234567890" inputMode="numeric" />
+            </label>
+          ))}
+          <p className="adm-dica">
+            <b>Anúncios automáticos:</b> se ligar no AdSense, deixe o anúncio “âncora” no <b>topo</b> da tela (ou desligado). Embaixo ele ficaria em cima das abas do celular,
+            o que gera cliques sem querer e vai contra a política do Google.
+          </p>
+          <label>
+            Linhas extras do ads.txt (outras redes de anúncio)
+            <textarea name="adsTxtExtra" rows={3} defaultValue={c.adsTxtExtra} />
+          </label>
+          <p className="adm-dica">
+            O ads.txt fica em <a href="/ads.txt" target="_blank">/ads.txt</a> e já inclui a linha do AdSense sozinho.
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Vídeos e topo</legend>
+          <label>
+            ID do canal do YouTube (começa com UC…)
+            <input name="youtubeCanalId" defaultValue={c.youtubeCanalId} placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" />
+          </label>
+          <label>
+            Vídeos do Instagram (cole um link por linha; o de cima aparece primeiro)
+            <textarea name="instagramVideos" rows={5} defaultValue={(c.instagramVideos ?? []).join("\n")} placeholder="https://www.instagram.com/reel/..." />
+          </label>
+          <p className="adm-dica">No Instagram, toque nos três pontinhos do Reel › Copiar link. Para tirar um vídeo, é só apagar a linha.</p>
+          <div className="adm-linha">
+            <label>
+              Usuário do Instagram (aparece na tela cheia)
+              <input name="instagramUsuario" defaultValue={c.instagramUsuario ?? ""} placeholder="seuusuario" />
+            </label>
+            <label>
+              Foto do perfil {c.instagramFoto ? "(enviar outra para trocar)" : ""}
+              <input type="file" name="instagramFoto" accept="image/jpeg,image/png,image/webp" />
+            </label>
+          </div>
+          {c.instagramFoto && (
+            <label className="adm-check">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.instagramFoto} alt="" width={40} height={40} style={{ borderRadius: "50%", objectFit: "cover" }} />
+              <input type="checkbox" name="instagramFotoRemover" /> Tirar a foto
+            </label>
+          )}
+          {reels.length > 0 && (
+            <details>
+              <summary>Legendas dos vídeos ({reels.filter((v) => c.instagramLegendas?.[v.codigo]).length} de {reels.length} preenchidas)</summary>
+              <p className="adm-dica">A legenda aparece embaixo do vídeo na tela cheia. Copie do Instagram e cole aqui. Vídeo novo: salve o link primeiro e a caixa dele aparece aqui.</p>
+              {reels.map((v, i) => (
+                <label key={v.codigo}>
+                  {i + 1}. <a href={v.url} target="_blank" rel="noopener">{v.url}</a>
+                  <textarea name={`legenda_${v.codigo}`} rows={3} defaultValue={c.instagramLegendas?.[v.codigo] ?? ""} />
+                </label>
+              ))}
+            </details>
+          )}
+          <label className="adm-check">
+            <input type="checkbox" name="mostrarTicker" defaultChecked={c.mostrarTicker} /> Mostrar a faixa laranja “Agora” com as últimas notícias
+          </label>
+        </fieldset>
+        <button className="adm-btn">Salvar configurações</button>
+      </form>
+    </>
+  );
+}

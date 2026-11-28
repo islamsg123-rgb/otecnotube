@@ -1,0 +1,78 @@
+import type { Categoria, Configuracoes, Estatisticas, Post, PostResumo, Redirecionamento, StatusPost } from "../tipos";
+
+export interface FiltroLista {
+  categoriaId?: number;
+  tag?: string;
+  destaque?: boolean;
+  limite?: number;
+  deslocamento?: number;
+  excluirIds?: number[];
+  /** Usa a ordem escolhida no painel (fixadas, novas, depois a ordem manual). Só nas páginas de editoria. */
+  ordemManual?: boolean;
+}
+
+export interface FiltroAdmin {
+  busca?: string;
+  /** Sem status: todas menos a lixeira. */
+  status?: StatusPost;
+  categoriaId?: number;
+  ordenar?: "data" | "leituras";
+  limite?: number;
+  deslocamento?: number;
+}
+
+export type NovoPost = Omit<Post, "id" | "atualizadoEm" | "visualizacoes" | "fixado" | "posicao"> & { id?: number };
+
+/** O que o site precisa de um banco. Há duas versões: Supabase (real) e memória (demonstração). */
+export interface Banco {
+  listarPublicados(f: FiltroLista): Promise<{ posts: PostResumo[]; total: number }>;
+  postPorCaminho(caminho: string): Promise<Post | null>;
+  postPorId(id: number): Promise<Post | null>;
+  postPorWpId(wpId: number): Promise<PostResumo | null>;
+  postsPorIds(ids: number[]): Promise<PostResumo[]>;
+  buscar(termo: string, limite: number): Promise<PostResumo[]>;
+  maisLidos(dias: number, limite: number): Promise<PostResumo[]>;
+  listarAdmin(f: FiltroAdmin): Promise<{ posts: PostResumo[]; total: number }>;
+  caminhoEmUso(caminho: string, excetoId?: number): Promise<boolean>;
+  salvarPost(p: NovoPost): Promise<Post>;
+  /** Apaga de vez (só a partir da lixeira). */
+  excluirPost(id: number): Promise<void>;
+  moverParaLixeira(ids: number[]): Promise<void>;
+  restaurarDaLixeira(ids: number[]): Promise<void>;
+  /** Muda editoria e/ou situação de várias matérias de uma vez. */
+  atualizarEmLote(ids: number[], mudar: { categoriaId?: number | null; status?: "rascunho" | "publicado" }): Promise<void>;
+  /** Salva a ordem das matérias de uma editoria (na ordem da lista) e quais ficam fixadas. */
+  salvarOrdemCategoria(itens: { id: number; fixado: boolean }[]): Promise<void>;
+  /** Marca exatamente estas matérias como destaque / em alta (as outras deixam de ser). */
+  definirMarcadas(campo: "destaque" | "emAlta", ids: number[]): Promise<void>;
+  titulosPorCaminhos(caminhos: string[]): Promise<Map<string, string>>;
+  registrarVisualizacao(id: number): Promise<void>;
+  /** Usado na importação: traz o total de visualizações que o post já tinha no WordPress. */
+  definirVisualizacoes(id: number, total: number): Promise<void>;
+  paraSitemap(): Promise<{ caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string }[]>;
+
+  listarCategorias(): Promise<(Categoria & { total: number })[]>;
+  salvarCategoria(c: Omit<Categoria, "id"> & { id?: number }): Promise<Categoria>;
+  excluirCategoria(id: number): Promise<void>;
+  salvarOrdemCategorias(ids: number[]): Promise<void>;
+
+  obterRedirecionamento(origem: string): Promise<Redirecionamento | null>;
+  listarRedirecionamentos(): Promise<Redirecionamento[]>;
+  salvarRedirecionamento(origem: string, destino: string): Promise<void>;
+  excluirRedirecionamento(origem: string): Promise<void>;
+
+  lerConfiguracoes(): Promise<Partial<Configuracoes>>;
+  salvarConfiguracoes(c: Partial<Configuracoes>): Promise<void>;
+  /** Nomes de redator usados nas matérias, com quantas matérias cada um tem. */
+  listarRedatores(): Promise<{ nome: string; total: number }[]>;
+  /** Troca o nome do redator em todas as matérias dele. */
+  renomearRedator(de: string, para: string): Promise<void>;
+
+  assinarNewsletter(email: string): Promise<void>;
+  listarNewsletter(): Promise<{ email: string; criadoEm: string }[]>;
+
+  registrarAcesso(caminho: string, origem: string, dispositivo: string, novo: boolean): Promise<void>;
+  estatisticas(dias: number): Promise<Estatisticas>;
+
+  enviarImagem(caminho: string, arquivo: Blob, tipo: string): Promise<string>;
+}
