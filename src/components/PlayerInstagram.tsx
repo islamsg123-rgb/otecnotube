@@ -181,7 +181,7 @@ function VisorReels({ itens, perfil, inicial, onFechar }: { itens: ItemReel[]; p
                         <span>{perfil.usuario}</span>
                       </a>
                     )}
-                    <a className="reel-ig" href={linkPerfil} target="_blank" rel="noopener">
+                    <a className="reel-ig" href={it.v.url} target="_blank" rel="noopener">
                       Abrir no Instagram
                     </a>
                   </div>
