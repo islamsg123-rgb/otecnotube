@@ -172,6 +172,12 @@ export default async function VisaoGeral() {
         </div>
       )}
 
+      {!ganhos && estado.configurado && (
+        <p className="adm-aviso">
+          Falta só um passo para ver os ganhos aqui: <Link href="/admin/ganhos/">conectar o AdSense</Link>.
+        </p>
+      )}
+
       {/* 3. Acessos */}
       <div className="adm-duas">
         <div className="adm-cartao">
