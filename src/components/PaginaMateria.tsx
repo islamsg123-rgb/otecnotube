@@ -108,7 +108,7 @@ function comLinkInterno(html: string, r: PostResumo | undefined) {
   return html.slice(0, pos) + caixa + html.slice(pos);
 }
 
-export async function PaginaMateria({ post: p }: { post: Post }) {
+export async function PaginaMateria({ post: p, previa = false }: { post: Post; /** Prévia do painel: sem anúncios, sem contar leitura. */ previa?: boolean }) {
   const [listaCats, config] = await Promise.all([categorias(), configuracoes()]);
   const cats = new Map(listaCats.map((c) => [c.id, c]));
   const cat = p.categoriaId ? cats.get(p.categoriaId) ?? null : null;
@@ -127,7 +127,7 @@ export async function PaginaMateria({ post: p }: { post: Post }) {
   return (
     <article className="article">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(dadosEstruturados(p, cat, urlCat, config, fotoAutor)).replace(/</g, "\\u003c") }} />
-      <LeituraMateria id={p.id} />
+      {!previa && <LeituraMateria id={p.id} />}
       <nav className="trilha" aria-label="Você está em">
         <Link href="/">Início</Link>
         {cat && urlCat && (
@@ -173,7 +173,7 @@ export async function PaginaMateria({ post: p }: { post: Post }) {
       <div className="prose" dangerouslySetInnerHTML={{ __html: parte1 }} />
       {parte2 && (
         <>
-          <Anuncio posicao="meio_artigo" />
+          {!previa && <Anuncio posicao="meio_artigo" />}
           <div className="prose" dangerouslySetInnerHTML={{ __html: parte2 }} />
         </>
       )}
@@ -195,7 +195,7 @@ export async function PaginaMateria({ post: p }: { post: Post }) {
       >
         Compartilhar no WhatsApp
       </a>
-      <Anuncio posicao="fim_artigo" />
+      {!previa && <Anuncio posicao="fim_artigo" />}
       {relacionados.length > 0 && (
         <section>
           <CabecalhoSecao titulo="Leia também" />

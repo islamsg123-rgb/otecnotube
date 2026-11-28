@@ -51,6 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (rota.tipo === "categoria") {
     const base = `/${config.baseCategoria}/${rota.categoria.slug}/`;
     return {
+      ...(((await categorias()).find((c) => c.id === rota.categoria.id)?.total ?? 0) === 0 ? { robots: { index: false, follow: true } } : {}),
       title: rota.categoria.nome + sufixo(rota.pagina),
       description: rota.categoria.descricao || `Notícias de ${rota.categoria.nome} no ${SITE.nome}.`,
       alternates: { canonical: caminhoPag(base, rota.pagina) },
@@ -90,7 +91,14 @@ export default async function PaginaPorEndereco({ params }: Props) {
             <section>
               <CabecalhoSecao titulo={titulo + (rota.pagina > 1 ? ` · página ${rota.pagina}` : "")} h1 />
               {rota.tipo === "categoria" && rota.categoria.descricao && <p className="sec-desc">{rota.categoria.descricao}</p>}
-              {posts.length ? <ListaPosts posts={posts} cats={cats} mostrarFixados={rota.tipo === "categoria"} /> : <Vazio titulo="Nada por aqui ainda" texto="Ainda não há matérias publicadas aqui." />}
+              {posts.length ? (
+                <ListaPosts posts={posts} cats={cats} mostrarFixados={rota.tipo === "categoria"} />
+              ) : (
+                <>
+                  <Vazio titulo="Em breve" texto="As primeiras matérias desta editoria estão a caminho. Enquanto isso, veja as últimas do site." />
+                  <ListaPosts posts={(await banco.listarPublicados({ limite: 8 })).posts} cats={cats} />
+                </>
+              )}
               <Paginacao pagina={rota.pagina} total={total} base={base} />
             </section>
           </div>

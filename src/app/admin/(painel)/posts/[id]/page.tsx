@@ -22,9 +22,11 @@ export default async function EditarMateria({ params, searchParams }: { params: 
             Ver no site ↗
           </Link>
         ) : (
-          <Link href={`/previa/${post.id}/`} target="_blank" className="adm-btn sec">
-            Ver prévia ↗
-          </Link>
+          post.status !== "lixeira" && (
+            <Link href={`/previa/${post.id}/`} target="_blank" className="adm-btn sec">
+              Ver prévia ↗
+            </Link>
+          )
         )}
       </div>
       {post.status === "lixeira" && (

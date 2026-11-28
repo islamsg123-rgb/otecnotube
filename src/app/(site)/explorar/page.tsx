@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { banco, bancoEmDemonstracao, categorias, configuracoes } from "@/lib/dados";
+import { banco, categorias, configuracoes } from "@/lib/dados";
 import { Capa } from "@/components/Capa";
 import { CabecalhoSecao, ListaPosts } from "@/components/CartoesPost";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Explorar editorias", alternates: { c
 
 export default async function Explorar() {
   const [cats, config, recentes] = await Promise.all([categorias(), configuracoes(), banco.listarPublicados({ limite: 8, deslocamento: 6 })]);
-  const visiveis = cats.filter((c) => c.total > 0 || bancoEmDemonstracao);
+  const visiveis = cats;
   return (
     <div className="col">
       <section>
@@ -20,9 +20,7 @@ export default async function Explorar() {
               <Capa src={null} categoria={c} />
               <div className="lbl">
                 <b>{c.nome}</b>
-                <span>
-                  {c.total} {c.total === 1 ? "matéria" : "matérias"}
-                </span>
+                <span>{c.total ? `${c.total} ${c.total === 1 ? "matéria" : "matérias"}` : "Novidade"}</span>
               </div>
             </Link>
           ))}

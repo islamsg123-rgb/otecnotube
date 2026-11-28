@@ -6,6 +6,7 @@ import { Icone } from "@/components/Icones";
 import { AbasInferiores, BotaoSalvos, BotaoTema, Chips, MenuTopo, Ticker } from "@/components/Navegacao";
 import { Toast } from "@/components/Toast";
 import { Rastreador } from "@/components/Rastreador";
+import { AvisoEquipe } from "@/components/AvisoEquipe";
 
 export default async function LayoutSite({ children }: { children: React.ReactNode }) {
   const [cats, config, ultimas] = await Promise.all([categorias(), configuracoes(), banco.listarPublicados({ limite: 5 })]);
@@ -22,8 +23,15 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
         />
       )}
       {config.adsenseCliente && (
-        <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${config.adsenseCliente}`} crossOrigin="anonymous" />
+        // Anúncios só para leitores. Quem é da equipe (abriu o painel neste aparelho ou está logado) vê o site sem anúncios,
+        // para não gerar impressões próprias (o AdSense não permite).
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var e=false;try{e=localStorage.getItem("tt-equipe")==="1"}catch(x){}if(!e&&/(^|;\\s*)sb-[^=]+-auth-token/.test(document.cookie))e=true;if(/[?&]semanuncios=1/.test(location.search)){e=true;try{localStorage.setItem("tt-equipe","1")}catch(x){}}if(e){document.documentElement.classList.add("sem-anuncios");return}var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(config.adsenseCliente)}";document.head.appendChild(s)})()`,
+          }}
+        />
       )}
+      <AvisoEquipe />
       <Rastreador />
       {bancoEmDemonstracao && <div className="aviso-demo">Modo demonstração: matérias de exemplo. O banco de dados ainda não foi ligado.</div>}
       <header className="top">
@@ -39,7 +47,7 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
               <BotaoSalvos />
             </div>
           </div>
-          <Chips itens={[{ href: "/", nome: "Tudo" }, ...cats.filter((c) => c.total > 0 || bancoEmDemonstracao).map((c) => ({ href: `${base}${c.slug}/`, nome: c.curto || c.nome }))]} />
+          <Chips itens={[{ href: "/", nome: "Tudo" }, ...cats.map((c) => ({ href: `${base}${c.slug}/`, nome: c.curto || c.nome }))]} />
         </div>
       </header>
       {config.mostrarTicker && <Ticker titulos={ultimas.posts.map((p) => ({ titulo: p.titulo, caminho: p.caminho }))} />}

@@ -20,6 +20,8 @@ const IC: Record<string, string> = {
   configuracoes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-2.9-1.2l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00-1.2-2.9H3a2 2 0 110-4h.1a1.7 1.7 0 001.2-2.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 002.9-1.2V3a2 2 0 114 0v.1a1.7 1.7 0 002.9 1.2l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 001.2 2.9H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
 };
 
+IC.site = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>';
+
 export function IconeAdm({ nome }: { nome: string }) {
   return <svg viewBox="0 0 24 24" className="adm-ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC[nome] ?? IC.materias }} />;
 }
@@ -67,6 +69,12 @@ export function MenuAdmin() {
       {GRUPOS.map((g) => (
         <div key={g.titulo} className="adm-grupo">
           {g.titulo && <span className="adm-grupo-titulo">{g.titulo}</span>}
+          {!g.titulo && (
+            <a href="/" target="_blank" className="adm-ver-site" title="Abre o site em outra aba, sem anúncios (você é da equipe)">
+              <IconeAdm nome="site" />
+              <span>Ver o site ↗</span>
+            </a>
+          )}
           {g.itens.map((i) => (
             <Link key={i.href} href={i.href} className={ativo(i.href) ? "on" : ""} aria-current={ativo(i.href) ? "page" : undefined}>
               <IconeAdm nome={i.icone} />
