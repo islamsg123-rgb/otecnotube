@@ -1,4 +1,5 @@
 import type { Video } from "@/lib/youtube";
+import type { VideoInstagram } from "@/lib/instagram";
 import { Triangulo } from "./Icones";
 
 export function CartaoVideo({ v }: { v: Video }) {
@@ -13,5 +14,20 @@ export function CartaoVideo({ v }: { v: Video }) {
       </div>
       <h3>{v.titulo}</h3>
     </a>
+  );
+}
+
+/** Reel/post do Instagram tocando dentro do site (player oficial do Instagram, carrega só quando aparece na tela). */
+export function CartaoInstagram({ v }: { v: VideoInstagram }) {
+  return (
+    <div className="insta">
+      <iframe
+        src={`https://www.instagram.com/${v.tipo}/${v.codigo}/embed/`}
+        title="Vídeo do Instagram"
+        loading="lazy"
+        allow="autoplay; encrypted-media; picture-in-picture; clipboard-write"
+        allowFullScreen
+      />
+    </div>
   );
 }

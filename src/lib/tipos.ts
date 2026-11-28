@@ -62,6 +62,8 @@ export interface Configuracoes {
   /** Texto extra do ads.txt (outras redes). A linha do AdSense é gerada sozinha. */
   adsTxtExtra: string;
   youtubeCanalId: string;
+  /** Links de Reels/posts do Instagram que aparecem na aba Vídeos, na ordem colada. */
+  instagramVideos: string[];
   mostrarTicker: boolean;
 }
 
@@ -81,5 +83,6 @@ export const CONFIG_PADRAO: Configuracoes = {
   },
   adsTxtExtra: "",
   youtubeCanalId: "",
+  instagramVideos: [],
   mostrarTicker: true,
 };

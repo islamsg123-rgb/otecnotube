@@ -82,6 +82,11 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             ID do canal do YouTube (começa com UC…)
             <input name="youtubeCanalId" defaultValue={c.youtubeCanalId} placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" />
           </label>
+          <label>
+            Vídeos do Instagram (cole um link por linha; o de cima aparece primeiro)
+            <textarea name="instagramVideos" rows={5} defaultValue={(c.instagramVideos ?? []).join("\n")} placeholder="https://www.instagram.com/reel/..." />
+          </label>
+          <p className="adm-dica">No Instagram, toque nos três pontinhos do Reel › Copiar link. Para tirar um vídeo, é só apagar a linha.</p>
           <label className="adm-check">
             <input type="checkbox" name="mostrarTicker" defaultChecked={c.mostrarTicker} /> Mostrar a faixa laranja “Agora” com as últimas notícias
           </label>

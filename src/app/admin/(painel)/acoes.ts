@@ -10,6 +10,7 @@ import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
 import { POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
 import { importarWxr, type ResultadoImportacao } from "@/lib/wordpress/importar";
 import { criarCopiadorDeImagens } from "@/lib/wordpress/imagens";
+import { limparLinksInstagram } from "@/lib/instagram";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ouNulo = (s: string) => s || null;
@@ -212,6 +213,7 @@ export async function salvarConfiguracoes(f: FormData) {
     adsenseSlots: Object.fromEntries(POSICOES_ANUNCIO.map((p) => [p, txt(f, `slot_${p}`).replace(/\D/g, "")])),
     adsTxtExtra: String(f.get("adsTxtExtra") ?? "").slice(0, 5000),
     youtubeCanalId: txt(f, "youtubeCanalId"),
+    instagramVideos: limparLinksInstagram(String(f.get("instagramVideos") ?? "")),
     mostrarTicker: f.get("mostrarTicker") === "on",
   };
   await banco.salvarConfiguracoes(c);
