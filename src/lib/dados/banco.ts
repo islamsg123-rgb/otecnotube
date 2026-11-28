@@ -32,6 +32,8 @@ export interface Banco {
   salvarPost(p: NovoPost): Promise<Post>;
   excluirPost(id: number): Promise<void>;
   registrarVisualizacao(id: number): Promise<void>;
+  /** Usado na importação: traz o total de visualizações que o post já tinha no WordPress. */
+  definirVisualizacoes(id: number, total: number): Promise<void>;
   paraSitemap(): Promise<{ caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string }[]>;
 
   listarCategorias(): Promise<(Categoria & { total: number })[]>;

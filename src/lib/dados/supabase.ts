@@ -159,6 +159,10 @@ export const bancoSupabase: Banco = {
   async registrarVisualizacao(id) {
     ok(await db().rpc("registrar_visualizacao", { p_post: id }));
   },
+  async definirVisualizacoes(id, total) {
+    // Nunca diminui: se o site novo já contou mais, fica o maior.
+    ok(await db().from("posts").update({ visualizacoes: total }).eq("id", id).lt("visualizacoes", total));
+  },
   async paraSitemap() {
     const todos: { caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string }[] = [];
     for (let ini = 0; ; ini += 1000) {

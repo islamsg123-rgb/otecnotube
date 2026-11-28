@@ -113,6 +113,10 @@ export const bancoMemoria: Banco = {
     const k = `${id}|${hoje()}`;
     mem.viewsDia.set(k, (mem.viewsDia.get(k) ?? 0) + 1);
   },
+  async definirVisualizacoes(id, total) {
+    const p = mem.posts.get(id);
+    if (p) p.visualizacoes = Math.max(p.visualizacoes, total);
+  },
   async paraSitemap() {
     return publicados().map((p) => ({ caminho: p.caminho, atualizadoEm: p.atualizadoEm, publicadoEm: p.publicadoEm, titulo: p.titulo }));
   },

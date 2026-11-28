@@ -127,6 +127,10 @@ export function converterConteudo(bruto: string): string {
   h = h.replace(/\[youtube[^\]]*\]\s*(?:https?:\/\/\S*?(?:v=|youtu\.be\/))?([\w-]{11})\S*\s*\[\/youtube\]/g, (_, id: string) => youtube(id));
   // Bloco de vídeo do editor novo: <figure class="wp-block-embed ..."><div ...>URL</div></figure>
   h = h.replace(/<figure[^>]*wp-block-embed[^>]*>[\s\S]*?(https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})[^\s<]*)[\s\S]*?<\/figure>/g, (_, _u, id: string) => youtube(id));
+  // Anúncios colados à mão no texto: o site novo coloca os anúncios sozinho (Configurações > Anúncios).
+  h = h.replace(/(?:<!--[^>]*?-->\s*)?<script[^>]*adsbygoogle[^>]*>\s*<\/script>/gi, "");
+  h = h.replace(/(?:<!--[^>]*?-->\s*)?<ins[^>]*adsbygoogle[\s\S]*?<\/ins>/gi, "");
+  h = h.replace(/<script[^>]*>\s*\(adsbygoogle\s*=[\s\S]*?<\/script>/gi, "");
   // Outros shortcodes ([gallery], [ad], etc.) não existem fora do WordPress: some só a marcação.
   h = h.replace(/\[\/?(?:gallery|ad|ads|adsense|wpforms|contact-form-7|toc|button|su_[a-z_]+|et_pb_[a-z_]+|vc_[a-z_]+)[^\]]*\]/g, "");
 
@@ -159,7 +163,7 @@ export function lerWxr(xml: string, nomeSite = "O Tecnotube"): ExportacaoWp {
     htmlEntities: true,
     trimValues: false,
     parseTagValue: false,
-    isArray: (nome) => ["item", "category", "wp:postmeta", "wp:category", "wp:tag"].includes(nome),
+    isArray: (nome) => ["item", "category", "wp:postmeta", "wp:category", "wp:tag", "wp:author"].includes(nome),
   });
   const doc = parser.parse(xml);
   const canal = doc?.rss?.channel;
@@ -173,6 +177,17 @@ export function lerWxr(xml: string, nomeSite = "O Tecnotube"): ExportacaoWp {
     descricao: texto(c["wp:category_description"]).trim() || null,
     paiSlug: texto(c["wp:category_parent"]).trim() || null,
   }));
+
+  // Nome de exibição dos autores; logins genéricos ("admin") viram "Redação" no site novo.
+  const autores = new Map<string, string>();
+  for (const a of lista(canal["wp:author"]) as Record<string, unknown>[]) {
+    const nome = decodificarEntidades(texto(a["wp:author_display_name"]).trim());
+    autores.set(texto(a["wp:author_login"]).trim(), nome);
+  }
+  const nomeAutor = (login: string): string | null => {
+    const n = (autores.get(login) || login).trim();
+    return !n || /^(admin|administrador|administrator|root)$/i.test(n) ? null : n;
+  };
 
   const itens = lista(canal.item) as Record<string, unknown>[];
   const meta = (it: Record<string, unknown>) =>
@@ -204,7 +219,11 @@ export function lerWxr(xml: string, nomeSite = "O Tecnotube"): ExportacaoWp {
     const capa = thumbId ? anexos.get(thumbId) : undefined;
     const link = texto(it.link).trim();
     const publicado = st === "publish";
-    const views = Number(m.get("post_views_count") || m.get("views") || m.get("_post_views") || "");
+    // Contadores de visualização de plugins comuns (o primeiro que existir).
+    const views = Math.max(
+      0,
+      ...["_mzb_post_view_count", "total_number_of_views", "post_views_count", "views", "_post_views"].map((k) => Number(m.get(k) || 0) || 0),
+    );
     posts.push({
       wpId: Number(texto(it["wp:post_id"])),
       tipo: tipoWp === "page" ? "pagina" : "post",
@@ -214,7 +233,7 @@ export function lerWxr(xml: string, nomeSite = "O Tecnotube"): ExportacaoWp {
       linkOriginal: link,
       conteudo: converterConteudo(texto(it["content:encoded"])),
       resumo: decodificarEntidades(texto(it["excerpt:encoded"]).replace(/<[^>]+>/g, "").trim()) || null,
-      autor: texto(it["dc:creator"]).trim() || null,
+      autor: nomeAutor(texto(it["dc:creator"])),
       status: publicado ? "publicado" : "rascunho",
       publicadoEm: dataGmt(texto(it["wp:post_date_gmt"]), texto(it["wp:post_date"])),
       atualizadoEm: dataGmt(texto(it["wp:post_modified_gmt"]), texto(it["wp:post_modified"])),

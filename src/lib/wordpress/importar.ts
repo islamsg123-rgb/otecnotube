@@ -91,6 +91,9 @@ export async function importarWxr(
   const slugsWp = new Set(exp.categorias.map((c) => c.slug));
   for (const c of existentes) if (exemplo.has(c.slug) && !slugsWp.has(c.slug) && c.wpId == null) await banco.excluirCategoria(c.id);
 
+  // A página inicial do tema e páginas vazias não viram páginas do site novo (ele tem a própria capa).
+  const paginaDeTema = (p: PostWp) => p.tipo === "pagina" && (p.caminho === "/" || !p.conteudo.replace(/<[^>]+>/g, "").trim());
+  for (const p of exp.posts.filter(paginaDeTema)) msgs.push(`Pulado: página "${p.titulo}" (${p.caminho === "/" ? "era a página inicial do tema" : "está vazia"}).`);
   const usados = new Set<string>();
   let gravados = 0;
   let erros = 0;
@@ -113,7 +116,7 @@ export async function importarWxr(
         if (capaUrl) capaUrl = troca.get(capaUrl) ?? capaUrl;
       }
       if (!p.caminho && (await banco.caminhoEmUso(caminho, existente?.id))) caminho = `/rascunho-wp-${p.wpId}-${Date.now().toString(36)}/`;
-      await banco.salvarPost({
+      const salvo = await banco.salvarPost({
         id: existente?.id,
         wpId: p.wpId,
         tipo: p.tipo,
@@ -135,6 +138,7 @@ export async function importarWxr(
         seoDescricao: p.seoDescricao,
         videoUrl: null,
       });
+      if (p.visualizacoes) await banco.definirVisualizacoes(salvo.id, p.visualizacoes);
       gravados++;
     } catch (e) {
       erros++;
@@ -142,7 +146,7 @@ export async function importarWxr(
     }
   };
   // Mais antigos primeiro, para endereços repetidos ficarem com o original.
-  const ordenados = [...exp.posts].sort((a, b) => (a.publicadoEm ?? "").localeCompare(b.publicadoEm ?? ""));
+  const ordenados = exp.posts.filter((p) => !paginaDeTema(p)).sort((a, b) => (a.publicadoEm ?? "").localeCompare(b.publicadoEm ?? ""));
   await emLotes(ordenados, 8, salvar);
 
   msgs.push(`${gravados} matérias/páginas gravadas${erros ? `, ${erros} com erro` : ""}.`);

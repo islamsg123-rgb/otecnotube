@@ -69,11 +69,16 @@ export const POSICOES_ANUNCIO = ["topo_lista", "meio_artigo", "fim_artigo", "lat
 export type PosicaoAnuncio = (typeof POSICOES_ANUNCIO)[number];
 
 export const CONFIG_PADRAO: Configuracoes = {
-  permalink: process.env.PERMALINK_PADRAO || "/%postname%/",
+  permalink: process.env.PERMALINK_PADRAO || "/%year%/%monthnum%/%day%/%postname%/",
   baseCategoria: "category",
   baseTag: "tag",
-  adsenseCliente: process.env.NEXT_PUBLIC_ADSENSE_CLIENTE || "",
-  adsenseSlots: {},
+  // Conta e blocos de anúncio que o site antigo (WordPress) já usava. Dá para trocar no painel.
+  adsenseCliente: process.env.NEXT_PUBLIC_ADSENSE_CLIENTE || "ca-pub-1004947120322150",
+  adsenseSlots: {
+    topo_lista: "2741529898", // "Anuncio meio da pagina inicial"
+    meio_artigo: "1377165690", // "Novo site meio do post"
+    lateral: "3783478393", // "anuncio lateral esquerda"
+  },
   adsTxtExtra: "",
   youtubeCanalId: "",
   mostrarTicker: true,
