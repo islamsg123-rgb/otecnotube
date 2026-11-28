@@ -45,6 +45,13 @@ const nextConfig: NextConfig = {
       { source: "/feed/rss/", destination: "/feed/", permanent: true },
       { source: "/feed/atom/", destination: "/feed/", permanent: true },
       { source: "/comments/feed/", destination: "/feed/", permanent: true },
+      // Páginas e arquivos do WordPress que não existem no site novo -> página inicial
+      { source: "/blog/", destination: "/", permanent: true },
+      { source: "/news/", destination: "/", permanent: true },
+      { source: "/author/:autor/", destination: "/", permanent: true },
+      { source: "/:ano(\\d{4})/", destination: "/", permanent: true },
+      { source: "/:ano(\\d{4})/:mes(\\d{2})/", destination: "/", permanent: true },
+      { source: "/:ano(\\d{4})/:mes(\\d{2})/:dia(\\d{2})/", destination: "/", permanent: true },
       { source: "/wp-admin/:p*", destination: "/admin/", permanent: false },
       { source: "/wp-login.php", destination: "/admin/", permanent: false },
     ];
