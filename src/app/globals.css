@@ -148,8 +148,15 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 /* Explorar */
 .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .insta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.insta { position: relative; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 6px; background: #000; }
-.insta iframe { position: absolute; left: 0; top: 0; border: 0; overflow: hidden; transform-origin: 0 0; }
+@media (min-width: 640px) { .insta-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; } }
+.insta { position: relative; aspect-ratio: 9 / 16; border-radius: 6px; overflow: hidden; background: #000; }
+.insta-recorte { position: absolute; inset: 0; overflow: hidden; }
+.insta-recorte iframe { position: absolute; left: 0; top: 0; border: 0; overflow: hidden; transform-origin: 0 0; }
+.insta-expandir { position: absolute; top: 6px; right: 6px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; }
+.insta-expandir:hover { background: rgba(0, 0, 0, 0.8); }
+.insta-tela { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.88); display: grid; place-items: center; padding: 16px; }
+.insta-grande { position: relative; height: min(92vh, calc((100vw - 32px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; }
+.insta-fechar { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #fff; cursor: pointer; }
 .cat-tile { position: relative; border-radius: var(--radius); overflow: hidden; color: #fff; display: block; }
 .cat-tile .thumb { aspect-ratio: 3/2; border-radius: 0; }
 .cat-tile .lbl { position: absolute; left: 12px; bottom: 10px; right: 12px; }
@@ -246,7 +253,7 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
   .duo .so-desktop { display: flex; }
   .hscroll { grid-auto-columns: minmax(220px, 1fr); }
   .cat-grid { grid-template-columns: repeat(4, 1fr); }
-  .insta-grid { gap: 8px; }
+  .insta-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .insta { border-radius: var(--radius); }
   .row { grid-template-columns: 1fr 168px; }
   .row .thumb { aspect-ratio: 16/10; }
