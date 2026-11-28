@@ -117,6 +117,22 @@ export const CONFIG_PADRAO: Configuracoes = {
   googleTag: "GT-5R4ND6Q",
 };
 
+export interface GanhoDia {
+  dia: string; // AAAA-MM-DD
+  ganhos: number;
+  visualizacoes: number;
+  impressoes: number;
+  cliques: number;
+  moeda: string;
+}
+
+export interface Erro404 {
+  caminho: string;
+  vezes: number;
+  origem: string | null;
+  ultimoEm: string;
+}
+
 export interface OnlineAgora {
   total: number;
   paginas: { caminho: string; pessoas: number }[];

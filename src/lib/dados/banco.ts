@@ -1,4 +1,4 @@
-import type { Categoria, Configuracoes, Estatisticas, OnlineAgora, Post, PostResumo, Redirecionamento, StatusPost } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, Redirecionamento, StatusPost } from "../tipos";
 
 export interface FiltroLista {
   categoriaId?: number;
@@ -77,4 +77,13 @@ export interface Banco {
   estatisticas(dias: number): Promise<Estatisticas>;
 
   enviarImagem(caminho: string, arquivo: Blob, tipo: string): Promise<string>;
+
+  /** Ligações com serviços de fora (ex.: "adsense"). Só o servidor lê. */
+  lerIntegracao(chave: string): Promise<Record<string, unknown> | null>;
+  salvarIntegracao(chave: string, valor: Record<string, unknown> | null): Promise<void>;
+  salvarGanhos(dias: GanhoDia[]): Promise<void>;
+  /** Ganhos dos últimos N dias (contando hoje), do mais antigo para o mais novo. */
+  ganhos(dias: number): Promise<GanhoDia[]>;
+  registrar404(caminho: string, origem: string): Promise<void>;
+  erros404(dias: number, limite: number): Promise<Erro404[]>;
 }

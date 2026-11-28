@@ -16,6 +16,7 @@ export async function POST(req: Request) {
       await Promise.all([
         banco.registrarAcesso(caminho, origem, dispositivo, d?.novo === true, d?.novoNaPagina === true),
         sessao ? banco.marcarOnline(sessao, caminho) : null,
+        d?.erro404 === true ? banco.registrar404(caminho, origem) : null,
       ]);
     }
   } catch {

@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Banco } from "./banco";
-import type { Categoria, Configuracoes, Estatisticas, OnlineAgora, Post, PostResumo } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo } from "../tipos";
 import { urlSupabase } from "../supabase-url";
 
 let cliente: SupabaseClient | null = null;
@@ -326,6 +326,40 @@ export const bancoSupabase: Banco = {
       origens: (r.origens ?? []).map((d) => ({ origem: d.origem, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
       dispositivos: (r.dispositivos ?? []).map((d) => ({ dispositivo: d.dispositivo, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
     };
+  },
+
+  async lerIntegracao(chave) {
+    const r = ok(await db().from("integracoes").select("valor").eq("chave", chave).maybeSingle()) as { valor: Record<string, unknown> } | null;
+    return r?.valor ?? null;
+  },
+  async salvarIntegracao(chave, valor) {
+    if (valor === null) ok(await db().from("integracoes").delete().eq("chave", chave));
+    else ok(await db().from("integracoes").upsert({ chave, valor, atualizado_em: new Date().toISOString() }));
+  },
+  async salvarGanhos(dias) {
+    if (!dias.length) return;
+    const agora = new Date().toISOString();
+    ok(await db().from("ganhos_dia").upsert(dias.map((d) => ({ ...d, atualizado_em: agora }))));
+  },
+  async ganhos(dias) {
+    const desde = new Date(Date.now() - (dias - 1) * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const r = (ok(await db().from("ganhos_dia").select("*").gte("dia", desde).order("dia")) ?? []) as Linha[];
+    return r.map((l) => ({
+      dia: String(l.dia).slice(0, 10),
+      ganhos: Number(l.ganhos ?? 0),
+      visualizacoes: Number(l.visualizacoes ?? 0),
+      impressoes: Number(l.impressoes ?? 0),
+      cliques: Number(l.cliques ?? 0),
+      moeda: String(l.moeda ?? "BRL"),
+    }));
+  },
+  async registrar404(caminho, origem) {
+    ok(await db().rpc("registrar_404", { p_caminho: caminho, p_origem: origem }));
+  },
+  async erros404(dias, limite) {
+    const desde = new Date(Date.now() - dias * 864e5).toISOString();
+    const r = (ok(await db().from("erros_404").select("*").gte("ultimo_em", desde).order("vezes", { ascending: false }).limit(limite)) ?? []) as Linha[];
+    return r.map((l) => ({ caminho: String(l.caminho), vezes: Number(l.vezes), origem: (l.origem as string) ?? null, ultimoEm: String(l.ultimo_em) }));
   },
 
   async enviarImagem(caminho, arquivo, tipo) {

@@ -134,7 +134,7 @@ export async function excluirPost(f: FormData) {
     await banco.moverParaLixeira([id]);
     atualizarSite(p.caminho);
   }
-  redirect("/admin/?feito=lixeira");
+  redirect("/admin/materias/?feito=lixeira");
 }
 
 export async function restaurarPost(f: FormData) {
@@ -167,7 +167,7 @@ export async function acaoEmLote(f: FormData) {
   await exigirAdmin();
   const ids = f.getAll("ids").map(Number).filter((n) => Number.isInteger(n) && n > 0);
   const acao = txt(f, "acao") as (typeof ACOES_LOTE)[number];
-  const voltar = txt(f, "voltar").startsWith("/admin/") ? txt(f, "voltar") : "/admin/";
+  const voltar = txt(f, "voltar").startsWith("/admin/") ? txt(f, "voltar") : "/admin/materias/";
   if (!ids.length || !ACOES_LOTE.includes(acao)) redirect(voltar);
   if (acao === "lixeira") await banco.moverParaLixeira(ids);
   else if (acao === "restaurar") await banco.restaurarDaLixeira(ids);

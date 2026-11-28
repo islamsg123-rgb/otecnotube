@@ -5,7 +5,7 @@ import { excluirRedirecionamento, salvarRedirecionamento } from "../acoes";
 
 export const metadata: Metadata = { title: "Redirecionamentos" };
 
-export default async function Redirecionamentos({ searchParams }: { searchParams: Promise<{ salvo?: string }> }) {
+export default async function Redirecionamentos({ searchParams }: { searchParams: Promise<{ salvo?: string; origem?: string }> }) {
   const [lista, sp] = await Promise.all([banco.listarRedirecionamentos(), searchParams]);
   return (
     <>
@@ -21,7 +21,7 @@ export default async function Redirecionamentos({ searchParams }: { searchParams
         <form action={salvarRedirecionamento} className="adm-linha">
           <label>
             De (endereço antigo)
-            <input name="origem" required placeholder="/materia-antiga/" />
+            <input name="origem" required placeholder="/materia-antiga/" defaultValue={sp.origem?.startsWith("/") ? sp.origem.slice(0, 300) : undefined} />
           </label>
           <label>
             Para (endereço novo)

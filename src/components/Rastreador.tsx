@@ -102,7 +102,15 @@ export function Rastreador() {
   useEffect(() => {
     if (!caminho || caminho.startsWith("/admin") || naoContar()) return;
     quandoVisivel(() =>
-      enviar("/api/acesso/", { caminho, origem: origemDaVisita(), dispositivo: dispositivo(), novo: visitanteNovoHoje(), novoNaPagina: novoNaPagina(caminho), sessao: sessao() }),
+      enviar("/api/acesso/", {
+        caminho,
+        origem: origemDaVisita(),
+        dispositivo: dispositivo(),
+        novo: visitanteNovoHoje(),
+        novoNaPagina: novoNaPagina(caminho),
+        sessao: sessao(),
+        erro404: Boolean(document.querySelector("[data-pagina-404]")),
+      }),
     );
   }, [caminho]);
 

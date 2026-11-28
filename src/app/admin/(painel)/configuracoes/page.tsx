@@ -87,7 +87,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </p>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="videos">
           <legend>Vídeos e topo</legend>
           <label>
             ID do canal do YouTube (começa com UC…)

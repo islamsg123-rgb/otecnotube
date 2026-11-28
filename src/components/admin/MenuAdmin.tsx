@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 
 /** Ícones do painel (traço, 24x24). */
 const IC: Record<string, string> = {
+  geral: '<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>',
+  ganhos: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.6-3-1.6-1.7 0-3 .9-3 2.1 0 2.9 6 1.5 6 4.3 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.7-3.1-1.8M12 6v2M12 16.5v2"/>',
   materias: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
   nova: '<path d="M12 5v14M5 12h14"/>',
   inicio: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',
@@ -23,16 +25,23 @@ export function IconeAdm({ nome }: { nome: string }) {
 }
 
 const GRUPOS = [
+  { titulo: "", itens: [{ href: "/admin/", nome: "Visão geral", icone: "geral" }] },
   {
     titulo: "Conteúdo",
     itens: [
-      { href: "/admin/", nome: "Matérias", icone: "materias" },
+      { href: "/admin/materias/", nome: "Matérias", icone: "materias" },
       { href: "/admin/inicio/", nome: "Página inicial", icone: "inicio" },
       { href: "/admin/categorias/", nome: "Editorias", icone: "editorias" },
       { href: "/admin/redatores/", nome: "Redatores", icone: "redatores" },
     ],
   },
-  { titulo: "Acompanhar", itens: [{ href: "/admin/estatisticas/", nome: "Estatísticas", icone: "estatisticas" }] },
+  {
+    titulo: "Acompanhar",
+    itens: [
+      { href: "/admin/ganhos/", nome: "Ganhos", icone: "ganhos" },
+      { href: "/admin/estatisticas/", nome: "Estatísticas", icone: "estatisticas" },
+    ],
+  },
   {
     titulo: "Ajustes",
     itens: [
@@ -47,7 +56,8 @@ const GRUPOS = [
 
 export function MenuAdmin() {
   const c = usePathname();
-  const ativo = (h: string) => (h === "/admin/" ? c === "/admin/" || (c.startsWith("/admin/posts/") && !c.endsWith("/novo/")) : c.startsWith(h));
+  const ativo = (h: string) =>
+    h === "/admin/" ? c === "/admin/" : h === "/admin/materias/" ? c.startsWith(h) || (c.startsWith("/admin/posts/") && !c.endsWith("/novo/")) : c.startsWith(h);
   return (
     <nav className="adm-menu" aria-label="Menu do painel">
       <Link href="/admin/posts/novo/" className={`adm-nova ${c.endsWith("/posts/novo/") ? "on" : ""}`}>
@@ -56,7 +66,7 @@ export function MenuAdmin() {
       </Link>
       {GRUPOS.map((g) => (
         <div key={g.titulo} className="adm-grupo">
-          <span className="adm-grupo-titulo">{g.titulo}</span>
+          {g.titulo && <span className="adm-grupo-titulo">{g.titulo}</span>}
           {g.itens.map((i) => (
             <Link key={i.href} href={i.href} className={ativo(i.href) ? "on" : ""} aria-current={ativo(i.href) ? "page" : undefined}>
               <IconeAdm nome={i.icone} />

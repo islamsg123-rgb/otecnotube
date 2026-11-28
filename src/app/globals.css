@@ -545,3 +545,32 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 .cat-pill.fixo svg { width: 13px; height: 13px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }
 .adm-fixados { margin: 0 0 8px; font-weight: 600; font-size: 0.92rem; }
 .adm-fixados.cheio { color: var(--aviso-fg); }
+
+/* Ganhos e Visão geral */
+.adm-grafico .barra .unico { background: var(--accent); }
+.adm-grafico.verde .barra .unico { background: #16a34a; }
+.adm-cartao h2 + .adm-dica { margin-top: -6px; }
+.adm-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.adm-cab h2 { margin: 0; }
+.adm-cab a { font-size: 0.9rem; font-weight: 600; color: var(--accent); }
+.adm-num-dinheiro strong { color: #15803d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .adm .adm-num-dinheiro strong { color: #4ade80; } }
+:root[data-theme="dark"] .adm .adm-num-dinheiro strong { color: #4ade80; }
+.adm-mini-lista li.adm-dica { display: block; }
+.adm-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-alertas li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--aviso-bg); color: var(--aviso-fg); font-size: 0.92rem; }
+.adm-alertas li.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.adm-alertas li.erro { background: var(--erro-bg); color: var(--erro-fg); }
+.adm-alertas li a { color: inherit; font-weight: 700; text-decoration: underline; }
+.adm-alertas small { display: block; opacity: 0.85; }
+.adm-atalhos { display: flex; gap: 10px; flex-wrap: wrap; }
+.adm-mini-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.adm-mini-lista li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+.adm-mini-lista li:first-child { border-top: 0; }
+.adm-mini-lista .pos { color: var(--muted); font-weight: 700; }
+.adm-mini-lista a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-mini-lista b { white-space: nowrap; text-align: right; }
+.adm-mini-lista b small { display: block; font-weight: 500; color: var(--muted); }
+.adm-conectar { display: grid; gap: 10px; justify-items: start; }
+.adm-passos { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
+@media (max-width: 480px) { .adm-num-dinheiro strong { font-size: 1.45rem; } }

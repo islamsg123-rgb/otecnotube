@@ -1,5 +1,5 @@
 import type { Banco, NovoPost } from "./banco";
-import type { Categoria, Configuracoes, Estatisticas, OnlineAgora, Post, PostResumo, Redirecionamento } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, Redirecionamento } from "../tipos";
 import { CATEGORIAS_EXEMPLO, postsExemplo } from "./exemplo";
 
 /**
@@ -17,6 +17,9 @@ interface Memoria {
   imagens: Map<string, { dados: Buffer; tipo: string }>;
   acessos: Map<string, { visualizacoes: number; visitantes: number; pessoas: number }>; // "dia|caminho|origem|dispositivo"
   online: Map<string, { caminho: string; em: number }>;
+  integracoes: Map<string, Record<string, unknown>>;
+  ganhos: Map<string, GanhoDia>;
+  erros404: Map<string, Erro404>;
   statusAntes: Map<number, "rascunho" | "publicado">;
   proximoId: number;
 }
@@ -34,6 +37,18 @@ export const mem: Memoria = (g.__tecnotubeDemo ??= (() => {
     imagens: new Map(),
     acessos: new Map(),
     online: new Map(),
+    // Só para testar as telas de Ganhos sem AdSense (variável TT_DEMO_GANHOS=1).
+    integracoes: new Map(process.env.TT_DEMO_GANHOS === "1" ? [["adsense", { token: "demo", conta: "accounts/pub-demo", contaNome: "Demonstração", ultimaSync: new Date().toISOString() }]] : []),
+    ganhos: new Map(
+      process.env.TT_DEMO_GANHOS === "1"
+        ? Array.from({ length: 60 }, (_, i) => {
+            const dia = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+            const v = 1200 + Math.round(Math.sin(i) * 300);
+            return [dia, { dia, ganhos: (v / 1000) * 9.5 * (i === 0 ? 0.4 : 1), visualizacoes: v, impressoes: v * 3, cliques: Math.round(v * 0.012), moeda: "BRL" }];
+          })
+        : [],
+    ),
+    erros404: new Map(),
     statusAntes: new Map(),
     proximoId: 1000,
   };
@@ -286,6 +301,32 @@ export const bancoMemoria: Banco = {
       dispositivos: soma((p) => p[3], "dispositivo").sort((a, b) => b.visitantes - a.visitantes),
     };
     return r;
+  },
+
+  async lerIntegracao(chave) {
+    return mem.integracoes.get(chave) ?? null;
+  },
+  async salvarIntegracao(chave, valor) {
+    if (valor === null) mem.integracoes.delete(chave);
+    else mem.integracoes.set(chave, valor);
+  },
+  async salvarGanhos(dias) {
+    for (const d of dias) mem.ganhos.set(d.dia, d);
+  },
+  async ganhos(dias) {
+    const desde = hoje(dias - 1);
+    return [...mem.ganhos.values()].filter((g) => g.dia >= desde).sort((a, b) => a.dia.localeCompare(b.dia));
+  },
+  async registrar404(caminho, origem) {
+    const e = mem.erros404.get(caminho) ?? { caminho, vezes: 0, origem, ultimoEm: "" };
+    e.vezes++;
+    e.origem = origem;
+    e.ultimoEm = new Date().toISOString();
+    mem.erros404.set(caminho, e);
+  },
+  async erros404(dias, limite) {
+    const desde = new Date(Date.now() - dias * 864e5).toISOString();
+    return [...mem.erros404.values()].filter((e) => e.ultimoEm >= desde).sort((a, b) => b.vezes - a.vezes).slice(0, limite);
   },
 
   async enviarImagem(caminho, arquivo, tipo) {
