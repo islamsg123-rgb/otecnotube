@@ -13,6 +13,7 @@
 import { readFileSync } from "node:fs";
 import { importarWxr } from "../src/lib/wordpress/importar";
 import { bancoSupabase } from "../src/lib/dados/supabase";
+import { criarCopiadorDeImagens } from "../src/lib/wordpress/imagens";
 
 const args = process.argv.slice(2);
 const arquivo = args.find((a) => !a.startsWith("--"));
@@ -31,30 +32,10 @@ async function principal() {
   const xml = readFileSync(arquivo, "utf8");
   console.log(`Lendo ${arquivo} (${(xml.length / 1e6).toFixed(1)} MB)…`);
 
-  const copiadas = new Map<string, string>();
-  let nImagens = 0;
-  const trocarUrlImagem = async (url: string): Promise<string> => {
-    const limpo = url.replace(/[,.]$/, "");
-    if (copiadas.has(limpo)) return copiadas.get(limpo)!;
-    const caminho = new URL(limpo).pathname.replace(/^\/+/, ""); // wp-content/uploads/AAAA/MM/arquivo.jpg
-    try {
-      const r = await fetch(limpo);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const tipo = r.headers.get("content-type") ?? "image/jpeg";
-      await bancoSupabase.enviarImagem(caminho, await r.blob(), tipo);
-      nImagens++;
-      if (nImagens % 50 === 0) console.log(`  ${nImagens} imagens copiadas…`);
-      copiadas.set(limpo, "/" + caminho); // o site novo serve /wp-content/uploads/... do Supabase
-    } catch (e) {
-      console.log(`  Não consegui copiar ${limpo}: ${(e as Error).message}`);
-      copiadas.set(limpo, limpo);
-    }
-    return copiadas.get(limpo)!;
-  };
-
-  const r = await importarWxr(xml, bancoSupabase, { simular, trocarUrlImagem: baixar ? trocarUrlImagem : undefined });
+  const copiador = criarCopiadorDeImagens(bancoSupabase, (m) => console.log("  " + m));
+  const r = await importarWxr(xml, bancoSupabase, { simular, trocarUrlImagem: baixar ? copiador.trocar : undefined });
   for (const m of r.mensagens) console.log("•", m);
-  if (baixar) console.log(`• ${nImagens} imagens copiadas.`);
+  if (baixar) console.log(`• ${copiador.total()} imagens copiadas.`);
   process.exit(r.ok ? 0 : 1);
 }
 

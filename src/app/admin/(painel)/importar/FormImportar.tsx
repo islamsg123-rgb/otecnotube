@@ -15,6 +15,9 @@ export function FormImportar() {
         <label className="adm-check">
           <input type="checkbox" name="simular" defaultChecked /> Só conferir (não grava nada)
         </label>
+        <label className="adm-check">
+          <input type="checkbox" name="imagens" defaultChecked /> Copiar as imagens do WordPress para o site novo (o WordPress precisa estar no ar)
+        </label>
         <button className="adm-btn" disabled={enviando}>
           {enviando ? "Lendo o arquivo… (pode levar alguns minutos)" : "Importar"}
         </button>

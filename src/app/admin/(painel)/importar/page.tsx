@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { FormImportar } from "./FormImportar";
 
 export const metadata: Metadata = { title: "Importar do WordPress" };
+// Copiar as imagens pode levar alguns minutos.
+export const maxDuration = 300;
 
 export default function Importar() {
   return (

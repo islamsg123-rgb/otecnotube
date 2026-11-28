@@ -9,6 +9,7 @@ import { limparHtml } from "@/lib/html";
 import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
 import { POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
 import { importarWxr, type ResultadoImportacao } from "@/lib/wordpress/importar";
+import { criarCopiadorDeImagens } from "@/lib/wordpress/imagens";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ouNulo = (s: string) => s || null;
@@ -225,7 +226,11 @@ export async function importarWordpress(_: ResultadoImportacao | null, f: FormDa
   await exigirAdmin();
   const arq = f.get("arquivo");
   if (!(arq instanceof File) || !arq.size) return { ok: false, mensagens: ["Escolha o arquivo .xml exportado do WordPress."], posts: 0, categorias: 0, ignorados: 0 };
-  const r = await importarWxr(await arq.text(), banco, { simular: f.get("simular") === "on" });
-  if (r.ok && !f.get("simular")) atualizarSite();
+  const simular = f.get("simular") === "on";
+  const avisos: string[] = [];
+  const copiador = !simular && f.get("imagens") === "on" ? criarCopiadorDeImagens(banco, (m) => avisos.push(m)) : null;
+  const r = await importarWxr(await arq.text(), banco, { simular, trocarUrlImagem: copiador?.trocar });
+  if (copiador) r.mensagens.push(`${copiador.total()} imagens copiadas para o site novo.`, ...avisos);
+  if (r.ok && !simular) atualizarSite();
   return r;
 }
