@@ -54,6 +54,12 @@ const paraCategoria = (l: Linha): Categoria => ({
   wpId: l.wp_id == null ? null : Number(l.wp_id),
 });
 
+/** Página além do fim (ex.: banco ainda vazio) não é erro: só não há linhas. */
+function faixa<T>(r: { data: T[] | null; error: unknown; count?: number | null }): T[] {
+  if ((r.error as { code?: string } | null)?.code === "PGRST103") return [];
+  return ok(r) ?? [];
+}
+
 function ok<T>(r: { data: T; error: unknown }): T {
   if (r.error) throw r.error;
   return r.data;
@@ -74,7 +80,7 @@ export const bancoSupabase: Banco = {
     if (f.excluirIds?.length) q = q.not("id", "in", `(${f.excluirIds.join(",")})`);
     const ini = f.deslocamento ?? 0;
     const r = await q.order("publicado_em", { ascending: false }).range(ini, ini + (f.limite ?? 20) - 1);
-    return { posts: (ok(r) ?? []).map(paraResumo), total: r.count ?? 0 };
+    return { posts: faixa(r).map(paraResumo), total: r.count ?? 0 };
   },
   async postPorCaminho(caminho) {
     const r = await db().from("posts").select("*").eq("caminho", caminho).eq("status", "publicado").lte("publicado_em", new Date().toISOString()).maybeSingle();
@@ -118,7 +124,7 @@ export const bancoSupabase: Banco = {
       .order("publicado_em", { ascending: false, nullsFirst: true })
       .order("atualizado_em", { ascending: false })
       .range(ini, ini + (f.limite ?? 30) - 1);
-    return { posts: (ok(r) ?? []).map(paraResumo), total: r.count ?? 0 };
+    return { posts: faixa(r).map(paraResumo), total: r.count ?? 0 };
   },
   async caminhoEmUso(caminho, excetoId) {
     let q = db().from("posts").select("id").eq("caminho", caminho);
@@ -166,7 +172,7 @@ export const bancoSupabase: Banco = {
   async paraSitemap() {
     const todos: { caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string }[] = [];
     for (let ini = 0; ; ini += 1000) {
-      const r = ok(
+      const r = faixa(
         await db()
           .from("posts")
           .select("caminho, atualizado_em, publicado_em, titulo")
