@@ -50,6 +50,33 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </div>
         </fieldset>
 
+        <fieldset id="sobre">
+          <legend>Página Sobre e marca (ajuda no Google Discover)</legend>
+          <p className="adm-dica">
+            O Google mostra mais no Discover sites que deixam claro quem escreve e como trabalham. Isso aparece em{" "}
+            <a href="/sobre/" target="_blank" className="adm-link">
+              /sobre/
+            </a>
+            . Deixe em branco para usar o texto padrão.
+          </p>
+          <label>
+            Quem somos
+            <textarea name="sobreTexto" rows={5} defaultValue={c.sobreTexto ?? ""} placeholder="Texto padrão: site brasileiro de notícias e tutoriais de tecnologia…" />
+          </label>
+          <label>
+            Como trabalhamos (princípios editoriais)
+            <textarea name="principiosTexto" rows={5} defaultValue={c.principiosTexto ?? ""} placeholder="Texto padrão: fontes oficiais, títulos honestos, publicidade separada, matérias atualizadas…" />
+          </label>
+          <label>
+            E-mail de contato da redação
+            <input name="contatoEmail" type="email" defaultValue={c.contatoEmail ?? ""} placeholder="contato@otecnotube.com" />
+          </label>
+          <label>
+            Perfis oficiais do site (um por linha: YouTube, Facebook, TikTok…). O Instagram dos vídeos já entra sozinho.
+            <textarea name="redesSociais" rows={3} defaultValue={(c.redesSociais ?? []).join("\n")} placeholder="https://www.youtube.com/@otecnotube" />
+          </label>
+        </fieldset>
+
         <fieldset>
           <legend>Google Analytics</legend>
           <label>

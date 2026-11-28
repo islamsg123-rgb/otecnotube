@@ -75,6 +75,8 @@ export const bancoMemoria: Banco = {
     let l = publicados().filter((p) => p.tipo === "post");
     if (f.categoriaId) l = l.filter((p) => p.categoriaId === f.categoriaId);
     if (f.tag) l = l.filter((p) => p.tags.some((t) => sem(t) === sem(f.tag!)));
+    if (f.tagsQualquer?.length) l = l.filter((p) => p.tags.some((t) => f.tagsQualquer!.includes(t)));
+    if (f.autor) l = l.filter((p) => p.autor === f.autor);
     if (f.destaque !== undefined) l = l.filter((p) => p.destaque === f.destaque);
     if (f.excluirIds?.length) l = l.filter((p) => !f.excluirIds!.includes(p.id));
     if (f.ordemManual) l = [...l].sort(ordemManual);
@@ -183,7 +185,7 @@ export const bancoMemoria: Banco = {
     if (p) p.visualizacoes = Math.max(p.visualizacoes, total);
   },
   async paraSitemap() {
-    return publicados().map((p) => ({ caminho: p.caminho, atualizadoEm: p.atualizadoEm, publicadoEm: p.publicadoEm, titulo: p.titulo }));
+    return publicados().map((p) => ({ caminho: p.caminho, atualizadoEm: p.atualizadoEm, publicadoEm: p.publicadoEm, titulo: p.titulo, tipo: p.tipo }));
   },
 
   async listarCategorias() {

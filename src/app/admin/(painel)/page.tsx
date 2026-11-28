@@ -7,6 +7,7 @@ import { Grafico } from "@/components/admin/Grafico";
 import { IconeAdm } from "@/components/admin/MenuAdmin";
 import { lerOnline } from "./estatisticas/acoes";
 import { OnlineAgora } from "./estatisticas/OnlineAgora";
+import { CapasPequenas } from "@/components/admin/CapasPequenas";
 
 export const metadata: Metadata = { title: "Visão geral" };
 
@@ -268,6 +269,7 @@ export default async function VisaoGeral() {
               </div>
             </li>
           ))}
+          <CapasPequenas materias={materias.filter((p) => p.capaUrl).slice(0, 40).map((p) => ({ id: p.id, titulo: p.titulo, capaUrl: p.capaUrl! }))} />
           {!alertas.length && (
             <li className="ok">
               <span aria-hidden="true">✅</span>

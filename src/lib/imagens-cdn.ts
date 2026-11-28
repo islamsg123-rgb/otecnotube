@@ -8,7 +8,13 @@ function origem(): string {
   return (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
 }
 
-export async function entregarImagem(caminho: string[]): Promise<Response> {
+/** Larguras que o site pede (?w=) para mandar ao celular uma imagem do tamanho da tela, e não a original. */
+export const LARGURAS = [240, 400, 640, 828, 1080, 1200] as const;
+const REDIMENSIONAVEL = /^image\/(jpeg|png|webp|avif)$/;
+
+export async function entregarImagem(caminho: string[], pedido?: Request): Promise<Response> {
+  const w = Number(pedido ? new URL(pedido.url).searchParams.get("w") : 0);
+  const largura = (LARGURAS as readonly number[]).includes(w) ? w : 0;
   const partes = caminho.map((p) => decodeURIComponent(p));
   if (!origem() || partes.some((p) => !p || p === "." || p === ".." || p.includes("/"))) {
     return new Response("Não encontrada", { status: 404 });
@@ -24,6 +30,23 @@ export async function entregarImagem(caminho: string[]): Promise<Response> {
     return new Response("Não encontrada", { status: r.status === 404 || r.status === 400 ? 404 : 502, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } });
   }
   const tamanho = Number(r.headers.get("content-length") ?? 0);
+  const tipoOriginal = r.headers.get("content-type") ?? "";
+  if (largura && REDIMENSIONAVEL.test(tipoOriginal) && tamanho < 30 * 1024 * 1024) {
+    try {
+      const sharp = (await import("sharp")).default;
+      const menor = await sharp(Buffer.from(await r.arrayBuffer()), { failOn: "none" })
+        .rotate()
+        .resize({ width: largura, withoutEnlargement: true })
+        .webp({ quality: 72 })
+        .toBuffer();
+      return new Response(new Uint8Array(menor), {
+        headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" },
+      });
+    } catch {
+      // Se não der para reduzir, manda o endereço original.
+      return Response.redirect(new URL(pedido!.url).pathname, 302);
+    }
+  }
   if (tamanho > LIMITE) {
     await r.body?.cancel();
     return Response.redirect(url, 302);

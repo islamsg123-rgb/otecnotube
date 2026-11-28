@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Banco } from "./banco";
-import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, TipoPost } from "../tipos";
 import { urlSupabase } from "../supabase-url";
 
 let cliente: SupabaseClient | null = null;
@@ -78,6 +78,8 @@ export const bancoSupabase: Banco = {
     let q = publicados().eq("tipo", "post");
     if (f.categoriaId) q = q.eq("categoria_id", f.categoriaId);
     if (f.tag) q = q.contains("tags", [f.tag]);
+    if (f.tagsQualquer?.length) q = q.overlaps("tags", f.tagsQualquer);
+    if (f.autor) q = q.eq("autor", f.autor);
     if (f.destaque !== undefined) q = q.eq("destaque", f.destaque);
     if (f.excluirIds?.length) q = q.not("id", "in", `(${f.excluirIds.join(",")})`);
     const ini = f.deslocamento ?? 0;
@@ -153,7 +155,7 @@ export const bancoSupabase: Banco = {
       autor: p.autor,
       status: p.status,
       publicado_em: p.publicadoEm,
-      atualizado_em: new Date().toISOString(),
+      atualizado_em: p.atualizadoEm || new Date().toISOString(),
       destaque: p.destaque,
       em_alta: p.emAlta,
       seo_titulo: p.seoTitulo,
@@ -217,18 +219,18 @@ export const bancoSupabase: Banco = {
     ok(await db().from("posts").update({ visualizacoes: total }).eq("id", id).lt("visualizacoes", total));
   },
   async paraSitemap() {
-    const todos: { caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string }[] = [];
+    const todos: { caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string; tipo: TipoPost }[] = [];
     for (let ini = 0; ; ini += 1000) {
       const r = faixa(
         await db()
           .from("posts")
-          .select("caminho, atualizado_em, publicado_em, titulo")
+          .select("caminho, atualizado_em, publicado_em, titulo, tipo")
           .eq("status", "publicado")
           .lte("publicado_em", new Date().toISOString())
           .order("publicado_em", { ascending: false })
           .range(ini, ini + 999),
       ) as Linha[];
-      todos.push(...r.map((l) => ({ caminho: l.caminho, atualizadoEm: l.atualizado_em, publicadoEm: l.publicado_em, titulo: l.titulo })));
+      todos.push(...r.map((l) => ({ caminho: l.caminho, atualizadoEm: l.atualizado_em, publicadoEm: l.publicado_em, titulo: l.titulo, tipo: (l.tipo === "pagina" ? "pagina" : "post") as TipoPost })));
       if (r.length < 1000) break;
     }
     return todos;

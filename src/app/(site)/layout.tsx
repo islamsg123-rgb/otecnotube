@@ -52,7 +52,9 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
             © {new Date().getFullYear()} {SITE.nome}
           </span>
           <nav aria-label="Rodapé">
+            <Link href="/sobre/">Sobre</Link>
             <Link href="/explorar/">Editorias</Link>
+            <Link href="/privacy-policy-2/">Privacidade</Link>
             <Link href="/feed/">RSS</Link>
           </nav>
         </div>

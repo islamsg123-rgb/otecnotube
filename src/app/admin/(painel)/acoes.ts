@@ -307,6 +307,14 @@ export async function salvarConfiguracoes(f: FormData) {
     instagramUsuario: txt(f, "instagramUsuario").replace(/^@/, "").replace(/[^\w.]/g, "").slice(0, 30),
     instagramLegendas: {},
     mostrarTicker: f.get("mostrarTicker") === "on",
+    sobreTexto: String(f.get("sobreTexto") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 5000),
+    principiosTexto: String(f.get("principiosTexto") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 5000),
+    contatoEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(txt(f, "contatoEmail")) ? txt(f, "contatoEmail").toLowerCase() : "",
+    redesSociais: String(f.get("redesSociais") ?? "")
+      .split(/\s+/)
+      .map((u) => u.trim())
+      .filter((u) => /^https:\/\/[^\s]+$/.test(u))
+      .slice(0, 10),
   };
   // Legendas: só dos vídeos que continuam na lista.
   for (const url of c.instagramVideos ?? []) {
@@ -339,8 +347,12 @@ export async function salvarRedator(f: FormData) {
   else if (f.get("removerFoto") === "on") foto = "";
   delete fotos[chaveRedator(nome)];
   if (foto) fotos[chaveRedator(novoNome)] = foto;
+  const bios = { ...(config.biosRedatores ?? {}) };
+  const bio = f.has("bio") ? String(f.get("bio") ?? "").replace(/\s+/g, " ").trim().slice(0, 600) : bios[chaveRedator(nome)] ?? "";
+  delete bios[chaveRedator(nome)];
+  if (bio) bios[chaveRedator(novoNome)] = bio;
   if (novoNome !== nome && f.get("padrao") !== "1") await banco.renomearRedator(nome, novoNome);
-  await banco.salvarConfiguracoes({ fotosRedatores: fotos });
+  await banco.salvarConfiguracoes({ fotosRedatores: fotos, biosRedatores: bios });
   atualizarSite();
   redirect("/admin/redatores/?salvo=1");
 }

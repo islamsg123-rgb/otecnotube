@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         tags: p.tags,
       },
       twitter: { card: "summary_large_image", title: p.seoTitulo || p.titulo, description: descricao, images: p.capaUrl ? [p.capaUrl] : undefined },
-      robots: { "max-image-preview": "large" },
+      robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
     };
   }
   const sufixo = (pg: number) => (pg > 1 ? ` · página ${pg}` : "");

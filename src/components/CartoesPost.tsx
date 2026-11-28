@@ -39,7 +39,7 @@ export function LinhaPost({ p, cats, fixado = false }: { p: PostResumo; cats: Ma
         <h3>{p.titulo}</h3>
         <Meta p={p} />
       </div>
-      <Capa src={p.capaUrl} alt={p.capaAlt} categoria={c} />
+      <Capa src={p.capaUrl} alt={p.capaAlt} categoria={c} tamanhos="(max-width: 700px) 130px, 300px" />
     </Link>
   );
 }
@@ -58,7 +58,7 @@ export function MiniPost({ p, cats, className = "" }: { p: PostResumo; cats: Map
   const c = cat(p, cats);
   return (
     <Link href={p.caminho} className={`mini ${className}`}>
-      <Capa src={p.capaUrl} alt={p.capaAlt} categoria={c} />
+      <Capa src={p.capaUrl} alt={p.capaAlt} categoria={c} tamanhos="(max-width: 700px) 50vw, 260px" />
       <span className="cat-pill">{nomeCat(c)}</span>
       <h3>{p.titulo}</h3>
     </Link>
@@ -72,7 +72,7 @@ export function Destaques({ posts, cats }: { posts: PostResumo[]; cats: MapaCate
         const c = cat(p, cats);
         return (
           <Link key={p.id} href={p.caminho} className="hero-card">
-            <Capa src={p.capaUrl} alt={p.capaAlt} categoria={c} prioridade={i === 0} />
+            <Capa src={p.capaUrl} alt={p.capaAlt} categoria={c} prioridade={i === 0} tamanhos="(max-width: 900px) 100vw, 900px" />
             <div className="shade" />
             <div className="txt">
               <span className="cat-pill">{nomeCat(c)}</span>

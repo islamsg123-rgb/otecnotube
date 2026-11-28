@@ -1,4 +1,4 @@
-import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, Redirecionamento, StatusPost } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, Redirecionamento, StatusPost, TipoPost } from "../tipos";
 
 export interface FiltroLista {
   categoriaId?: number;
@@ -7,6 +7,10 @@ export interface FiltroLista {
   limite?: number;
   deslocamento?: number;
   excluirIds?: number[];
+  /** Só matérias desse redator (nome exato). */
+  autor?: string;
+  /** Várias editorias de uma vez (usado nas matérias relacionadas). */
+  tagsQualquer?: string[];
   /** Usa a ordem escolhida no painel (fixadas, novas, depois a ordem manual). Só nas páginas de editoria. */
   ordemManual?: boolean;
 }
@@ -21,7 +25,7 @@ export interface FiltroAdmin {
   deslocamento?: number;
 }
 
-export type NovoPost = Omit<Post, "id" | "atualizadoEm" | "visualizacoes" | "fixado" | "posicao"> & { id?: number };
+export type NovoPost = Omit<Post, "id" | "atualizadoEm" | "visualizacoes" | "fixado" | "posicao"> & { id?: number; /** Só a importação usa: mantém a data de atualização do WordPress. */ atualizadoEm?: string | null };
 
 /** O que o site precisa de um banco. Há duas versões: Supabase (real) e memória (demonstração). */
 export interface Banco {
@@ -49,7 +53,7 @@ export interface Banco {
   registrarVisualizacao(id: number): Promise<void>;
   /** Usado na importação: traz o total de visualizações que o post já tinha no WordPress. */
   definirVisualizacoes(id: number, total: number): Promise<void>;
-  paraSitemap(): Promise<{ caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string }[]>;
+  paraSitemap(): Promise<{ caminho: string; atualizadoEm: string; publicadoEm: string | null; titulo: string; tipo: TipoPost }[]>;
 
   listarCategorias(): Promise<(Categoria & { total: number })[]>;
   salvarCategoria(c: Omit<Categoria, "id"> & { id?: number }): Promise<Categoria>;

@@ -1,14 +1,24 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { Categoria, Post } from "@/lib/tipos";
 import { paraCampoData } from "@/lib/datas-form";
 import { salvarPost } from "@/app/admin/(painel)/acoes";
 import { Editor } from "./Editor";
+import { LARGURA_DISCOVER, medirLargura } from "./CapasPequenas";
 
 export function FormPost({ post, categorias, estrutura }: { post: Post | null; categorias: Categoria[]; estrutura: string }) {
   const [estado, acao, salvando] = useActionState(salvarPost, {});
   const [capa, setCapa] = useState(post?.capaUrl ?? "");
+  const [larguraCapa, setLarguraCapa] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    if (!capa) setLarguraCapa(0);
+    else medirLargura(capa).then((l) => vivo && setLarguraCapa(l));
+    return () => {
+      vivo = false;
+    };
+  }, [capa]);
   const [seoTitulo, setSeoTitulo] = useState(post?.seoTitulo ?? "");
   const [seoDesc, setSeoDesc] = useState(post?.seoDescricao ?? "");
   const [titulo, setTitulo] = useState(post?.titulo ?? "");
@@ -123,6 +133,12 @@ export function FormPost({ post, categorias, estrutura }: { post: Post | null; c
             // eslint-disable-next-line @next/next/no-img-element
             <img src={capa} alt="" className="adm-capa" />
           )}
+          {larguraCapa > 0 && larguraCapa < LARGURA_DISCOVER && (
+            <p className="adm-aviso-capa">
+              Esta imagem tem {larguraCapa} px de largura. Para aparecer grande no Google Discover, use uma com pelo menos {LARGURA_DISCOVER.toLocaleString("pt-BR")} px (o ideal é 1.200 × 675, formato 16:9).
+            </p>
+          )}
+          {larguraCapa >= LARGURA_DISCOVER && <p className="adm-ok-capa">✓ {larguraCapa} px de largura: tamanho bom para o Google Discover.</p>}
           <label>
             Enviar imagem
             <input

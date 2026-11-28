@@ -10,7 +10,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.nome} | Notícias de tecnologia`, template: `%s | ${SITE.nome}` },
   description: SITE.descricao,
-  icons: { icon: "/icone.svg" },
+  icons: { icon: [{ url: "/icone.svg", type: "image/svg+xml" }, { url: "/icone-512.png", type: "image/png", sizes: "512x512" }], apple: "/apple-touch-icon.png" },
+  // Deixa o Google mostrar a imagem grande (exigência do Discover) e o resumo inteiro.
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  openGraph: { siteName: SITE.nome, locale: "pt_BR", type: "website", images: [{ url: "/icone-512.png", width: 512, height: 512 }] },
   alternates: { types: { "application/rss+xml": "/feed/" } },
 };
 

@@ -39,3 +39,12 @@ export function dividirParaAnuncio(html: string): [string, string] {
 export function imagensPreguicosas(html: string): string {
   return html.replace(/<img(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"').replace(/<iframe(?![^>]*\bloading=)/gi, '<iframe loading="lazy"');
 }
+
+/** Imagens do texto guardadas no site ganham versões menores (?w=), para o celular baixar menos. */
+export function imagensResponsivas(html: string): string {
+  return html.replace(/<img\b([^>]*?)\ssrc="(\/(?:wp-content\/uploads|midia)\/[^"?]+\.(?:jpe?g|png|webp|avif))"([^>]*)>/gi, (tudo, antes: string, src: string, depois: string) => {
+    if (/\ssrcset=/i.test(antes + depois)) return tudo;
+    const ws = [400, 640, 828, 1080, 1200];
+    return `<img${antes} src="${src}" srcset="${ws.map((w) => `${src}?w=${w} ${w}w`).join(", ")}" sizes="(max-width: 820px) 100vw, 820px"${depois}>`;
+  });
+}

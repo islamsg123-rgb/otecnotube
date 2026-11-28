@@ -82,6 +82,16 @@ export interface Configuracoes {
   mostrarTicker: boolean;
   /** Foto de cada redator, pela chave do nome (minúsculo, sem espaços nas pontas). */
   fotosRedatores: Record<string, string>;
+  /** Pequena apresentação de cada redator (página do autor), pela chave do nome. */
+  biosRedatores: Record<string, string>;
+  /** Texto da página Sobre (parágrafos separados por linha em branco). Vazio = texto padrão. */
+  sobreTexto: string;
+  /** Princípios editoriais (página Sobre). Vazio = texto padrão. */
+  principiosTexto: string;
+  /** E-mail de contato mostrado na página Sobre. */
+  contatoEmail: string;
+  /** Perfis oficiais do site (Instagram, YouTube…), um por linha. Ajuda o Google a reconhecer a marca. */
+  redesSociais: string[];
   /** Tag do Google (Analytics), a mesma que o WordPress usava pelo Site Kit. Ex.: GT-XXXX ou G-XXXX. */
   googleTag: string;
 }
@@ -113,6 +123,11 @@ export const CONFIG_PADRAO: Configuracoes = {
   ordemEmAlta: [],
   mostrarTicker: true,
   fotosRedatores: {},
+  biosRedatores: {},
+  sobreTexto: "",
+  principiosTexto: "",
+  contatoEmail: "",
+  redesSociais: [],
   // Tag do Google que o WordPress (Site Kit) usava; mantém o mesmo Google Analytics.
   googleTag: "GT-5R4ND6Q",
 };

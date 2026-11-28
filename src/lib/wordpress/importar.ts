@@ -133,6 +133,7 @@ export async function importarWxr(
         // O que foi para a lixeira no painel continua lá, mesmo importando de novo.
         status: existente?.status === "lixeira" ? "lixeira" : p.status,
         publicadoEm: p.publicadoEm,
+        atualizadoEm: p.atualizadoEm ?? p.publicadoEm,
         destaque: existente?.destaque ?? false,
         emAlta: existente?.emAlta ?? false,
         seoTitulo: p.seoTitulo,
