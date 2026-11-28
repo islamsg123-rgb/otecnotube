@@ -1,0 +1,231 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { exigirAdmin } from "@/lib/admin";
+import { banco, categoriaPorId, configuracoes } from "@/lib/dados";
+import { deCampoData } from "@/lib/datas-form";
+import { limparHtml } from "@/lib/html";
+import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
+import { POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
+import { importarWxr, type ResultadoImportacao } from "@/lib/wordpress/importar";
+
+const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const ouNulo = (s: string) => s || null;
+
+const TIPOS_IMAGEM: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
+
+async function guardarImagem(arq: File, pasta: string, nome: string): Promise<string> {
+  const ext = TIPOS_IMAGEM[arq.type];
+  if (!ext) throw new Error("Formato de imagem não aceito. Use JPG, PNG, WebP, GIF ou AVIF.");
+  if (arq.size > 8 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 8 MB).");
+  const agora = new Date();
+  const caminho = `${pasta}/${agora.getFullYear()}/${String(agora.getMonth() + 1).padStart(2, "0")}/${slugificar(nome).slice(0, 50) || "imagem"}-${Date.now().toString(36)}.${ext}`;
+  return banco.enviarImagem(caminho, arq, arq.type);
+}
+
+/** Limpa o cache das páginas afetadas para a mudança aparecer na hora. */
+function atualizarSite(...caminhos: (string | null | undefined)[]) {
+  for (const c of caminhos) if (c) revalidatePath(c);
+  revalidatePath("/", "layout");
+}
+
+export interface EstadoPost {
+  erro?: string;
+}
+
+export async function salvarPost(_: EstadoPost, f: FormData): Promise<EstadoPost> {
+  await exigirAdmin();
+  const id = Number(txt(f, "id")) || undefined;
+  const antigo = id ? await banco.postPorId(id) : null;
+  if (id && !antigo) return { erro: "Essa matéria não existe mais." };
+
+  const titulo = txt(f, "titulo");
+  if (!titulo) return { erro: "Escreva o título." };
+  const conteudo = limparHtml(String(f.get("conteudo") ?? ""));
+  const status = txt(f, "status") === "publicado" ? "publicado" : "rascunho";
+  const categoriaId = Number(txt(f, "categoriaId")) || null;
+  let publicadoEm = deCampoData(txt(f, "publicadoEm"));
+  if (status === "publicado" && !publicadoEm) publicadoEm = antigo?.publicadoEm ?? new Date().toISOString();
+
+  let capaUrl = ouNulo(txt(f, "capaUrl"));
+  const arq = f.get("capaArquivo");
+  if (arq instanceof File && arq.size > 0) {
+    try {
+      capaUrl = await guardarImagem(arq, "capas", titulo);
+    } catch (e) {
+      return { erro: (e as Error).message };
+    }
+  }
+
+  const config = await configuracoes();
+  const cat = await categoriaPorId(categoriaId);
+  let slug = slugificar(txt(f, "slug") || titulo) || "materia";
+
+  // Endereço: matéria já publicada (ou importada) mantém o endereço; só muda se o campo "endereço" for editado.
+  const jaPublicada = Boolean(antigo && (antigo.wpId || antigo.status === "publicado"));
+  const caminhoDigitado = txt(f, "caminho");
+  let caminho: string;
+  if (antigo && jaPublicada) {
+    caminho = caminhoDigitado ? normalizarCaminho(caminhoDigitado) : antigo.caminho;
+  } else {
+    const usaId = config.permalink.includes("%post_id%");
+    const gerar = (s: string) => gerarCaminho(config.permalink, { slug: s, id: id ?? 0, publicadoEm, categoriaSlug: cat?.slug, autor: txt(f, "autor") });
+    caminho = caminhoDigitado && antigo && caminhoDigitado !== antigo.caminho ? normalizarCaminho(caminhoDigitado) : gerar(slug);
+    if (usaId && !id) caminho = `/rascunho-${Date.now().toString(36)}/`; // trocado logo abaixo, quando o id existir
+    for (let n = 2; !usaId && (await banco.caminhoEmUso(caminho, id)); n++) {
+      slug = `${slugificar(txt(f, "slug") || titulo)}-${n}`;
+      caminho = gerar(slug);
+    }
+  }
+  if (await banco.caminhoEmUso(caminho, id)) return { erro: `Já existe outra matéria no endereço ${caminho}.` };
+
+  const dados: Omit<Post, "id" | "atualizadoEm" | "visualizacoes"> & { id?: number } = {
+    id,
+    wpId: antigo?.wpId ?? null,
+    tipo: txt(f, "tipo") === "pagina" ? "pagina" : "post",
+    titulo,
+    slug,
+    caminho,
+    resumo: ouNulo(txt(f, "resumo")),
+    conteudo,
+    capaUrl,
+    capaAlt: ouNulo(txt(f, "capaAlt")),
+    categoriaId,
+    tags: txt(f, "tags").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 20),
+    autor: ouNulo(txt(f, "autor")),
+    status,
+    publicadoEm,
+    destaque: f.get("destaque") === "on",
+    emAlta: f.get("emAlta") === "on",
+    seoTitulo: ouNulo(txt(f, "seoTitulo")),
+    seoDescricao: ouNulo(txt(f, "seoDescricao")),
+    videoUrl: ouNulo(txt(f, "videoUrl")),
+  };
+
+  let salvo: Post;
+  try {
+    salvo = await banco.salvarPost(dados);
+    if (salvo.caminho.startsWith("/rascunho-")) {
+      salvo = await banco.salvarPost({ ...salvo, caminho: gerarCaminho(config.permalink, { slug, id: salvo.id, publicadoEm, categoriaSlug: cat?.slug, autor: dados.autor }) });
+    }
+    // Endereço mudou depois de publicado: o antigo passa a levar para o novo (301), sem perder o Google.
+    if (antigo && jaPublicada && antigo.caminho !== salvo.caminho) await banco.salvarRedirecionamento(antigo.caminho, salvo.caminho);
+  } catch (e) {
+    console.error("[salvarPost]", e);
+    return { erro: "Não foi possível salvar. Tente de novo." };
+  }
+
+  atualizarSite(salvo.caminho, antigo?.caminho, cat ? `/${config.baseCategoria}/${cat.slug}/` : null);
+  redirect(`/admin/posts/${salvo.id}/?salvo=1`);
+}
+
+export async function excluirPost(f: FormData) {
+  await exigirAdmin();
+  const id = Number(f.get("id"));
+  const p = await banco.postPorId(id);
+  if (p) {
+    await banco.excluirPost(id);
+    atualizarSite(p.caminho);
+  }
+  redirect("/admin/?excluido=1");
+}
+
+export async function enviarImagemEditor(f: FormData): Promise<{ url?: string; erro?: string }> {
+  await exigirAdmin();
+  const arq = f.get("arquivo");
+  if (!(arq instanceof File) || !arq.size) return { erro: "Nenhuma imagem escolhida." };
+  try {
+    return { url: await guardarImagem(arq, "materias", arq.name.replace(/\.[^.]+$/, "")) };
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+}
+
+/* ---------- Editorias ---------- */
+
+export async function salvarCategoria(f: FormData) {
+  await exigirAdmin();
+  const nome = txt(f, "nome");
+  if (!nome) return;
+  const id = Number(txt(f, "id")) || undefined;
+  const atual = id ? (await banco.listarCategorias()).find((c) => c.id === id) : undefined;
+  await banco.salvarCategoria({
+    id,
+    nome,
+    slug: slugificar(txt(f, "slug") || nome),
+    curto: ouNulo(txt(f, "curto")),
+    descricao: ouNulo(txt(f, "descricao")),
+    cor: txt(f, "cor") || "#0b63f6",
+    cor2: txt(f, "cor2") || "#5fd0ff",
+    icone: txt(f, "icone") || "news",
+    ordem: Number(txt(f, "ordem")) || 0,
+    wpId: atual?.wpId ?? null,
+  });
+  atualizarSite();
+  redirect("/admin/categorias/?salvo=1");
+}
+
+export async function excluirCategoria(f: FormData) {
+  await exigirAdmin();
+  await banco.excluirCategoria(Number(f.get("id")));
+  atualizarSite();
+  redirect("/admin/categorias/");
+}
+
+/* ---------- Redirecionamentos ---------- */
+
+export async function salvarRedirecionamento(f: FormData) {
+  await exigirAdmin();
+  const origem = normalizarCaminho(txt(f, "origem"));
+  const destinoBruto = txt(f, "destino");
+  if (!origem || origem === "/" || !destinoBruto) return;
+  const destino = /^https?:\/\//.test(destinoBruto) ? destinoBruto : normalizarCaminho(destinoBruto);
+  await banco.salvarRedirecionamento(origem, destino);
+  revalidatePath(origem);
+  redirect("/admin/redirecionamentos/?salvo=1");
+}
+
+export async function excluirRedirecionamento(f: FormData) {
+  await exigirAdmin();
+  const origem = String(f.get("origem"));
+  await banco.excluirRedirecionamento(origem);
+  revalidatePath(origem);
+  redirect("/admin/redirecionamentos/");
+}
+
+/* ---------- Configurações ---------- */
+
+export async function salvarConfiguracoes(f: FormData) {
+  await exigirAdmin();
+  const limpaBase = (s: string, padrao: string) => slugificar(s) || padrao;
+  let permalink = txt(f, "permalink") === "personalizado" ? txt(f, "permalinkPersonalizado") : txt(f, "permalink");
+  if (!permalink.includes("%postname%") && !permalink.includes("%post_id%")) permalink = "/%postname%/";
+  if (!permalink.startsWith("/")) permalink = "/" + permalink;
+  const cliente = txt(f, "adsenseCliente").replace(/\s/g, "");
+  const c: Partial<Configuracoes> = {
+    permalink,
+    baseCategoria: limpaBase(txt(f, "baseCategoria"), "category"),
+    baseTag: limpaBase(txt(f, "baseTag"), "tag"),
+    adsenseCliente: cliente && !cliente.startsWith("ca-") ? `ca-${cliente}` : cliente,
+    adsenseSlots: Object.fromEntries(POSICOES_ANUNCIO.map((p) => [p, txt(f, `slot_${p}`).replace(/\D/g, "")])),
+    adsTxtExtra: String(f.get("adsTxtExtra") ?? "").slice(0, 5000),
+    youtubeCanalId: txt(f, "youtubeCanalId"),
+    mostrarTicker: f.get("mostrarTicker") === "on",
+  };
+  await banco.salvarConfiguracoes(c);
+  atualizarSite();
+  revalidatePath("/ads.txt");
+  redirect("/admin/configuracoes/?salvo=1");
+}
+
+/* ---------- Importação do WordPress ---------- */
+
+export async function importarWordpress(_: ResultadoImportacao | null, f: FormData): Promise<ResultadoImportacao> {
+  await exigirAdmin();
+  const arq = f.get("arquivo");
+  if (!(arq instanceof File) || !arq.size) return { ok: false, mensagens: ["Escolha o arquivo .xml exportado do WordPress."], posts: 0, categorias: 0, ignorados: 0 };
+  const r = await importarWxr(await arq.text(), banco, { simular: f.get("simular") === "on" });
+  if (r.ok && !f.get("simular")) atualizarSite();
+  return r;
+}

@@ -1,0 +1,80 @@
+export type StatusPost = "rascunho" | "publicado";
+/** "post" = matéria (aparece nas listas); "pagina" = página fixa, como Sobre ou Política de Privacidade. */
+export type TipoPost = "post" | "pagina";
+
+export interface Categoria {
+  id: number;
+  slug: string;
+  nome: string;
+  /** Nome curto para os chips (ex.: "IA"). */
+  curto: string | null;
+  descricao: string | null;
+  /** Cores do fundo usado quando o post não tem imagem de capa. */
+  cor: string;
+  cor2: string;
+  icone: string;
+  ordem: number;
+  wpId: number | null;
+}
+
+export interface Post {
+  id: number;
+  wpId: number | null;
+  tipo: TipoPost;
+  titulo: string;
+  slug: string;
+  /** Endereço exato da matéria no site, ex.: "/2024/05/meu-post/". Nunca muda depois de publicado. */
+  caminho: string;
+  resumo: string | null;
+  conteudo: string;
+  capaUrl: string | null;
+  capaAlt: string | null;
+  categoriaId: number | null;
+  tags: string[];
+  autor: string | null;
+  status: StatusPost;
+  publicadoEm: string | null;
+  atualizadoEm: string;
+  destaque: boolean;
+  emAlta: boolean;
+  seoTitulo: string | null;
+  seoDescricao: string | null;
+  videoUrl: string | null;
+  visualizacoes: number;
+}
+
+/** Versão leve usada em listas (sem o texto completo). */
+export type PostResumo = Omit<Post, "conteudo">;
+
+export interface Redirecionamento {
+  origem: string;
+  destino: string;
+  criadoEm: string;
+}
+
+export interface Configuracoes {
+  /** Estrutura de link permanente, no mesmo formato do WordPress (ex.: "/%postname%/"). */
+  permalink: string;
+  baseCategoria: string;
+  baseTag: string;
+  adsenseCliente: string;
+  adsenseSlots: Partial<Record<PosicaoAnuncio, string>>;
+  /** Texto extra do ads.txt (outras redes). A linha do AdSense é gerada sozinha. */
+  adsTxtExtra: string;
+  youtubeCanalId: string;
+  mostrarTicker: boolean;
+}
+
+export const POSICOES_ANUNCIO = ["topo_lista", "meio_artigo", "fim_artigo", "lateral"] as const;
+export type PosicaoAnuncio = (typeof POSICOES_ANUNCIO)[number];
+
+export const CONFIG_PADRAO: Configuracoes = {
+  permalink: process.env.PERMALINK_PADRAO || "/%postname%/",
+  baseCategoria: "category",
+  baseTag: "tag",
+  adsenseCliente: process.env.NEXT_PUBLIC_ADSENSE_CLIENTE || "",
+  adsenseSlots: {},
+  adsTxtExtra: "",
+  youtubeCanalId: "",
+  mostrarTicker: true,
+};
