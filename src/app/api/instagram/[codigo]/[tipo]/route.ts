@@ -11,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ codigo:
 
   const dados = await dadosInstagram({ tipo: "p", codigo });
   const url = tipo === "capa" ? dados.capa : dados.foto;
-  if (!url || !imagemDoInstagram(url)) return new Response(null, { status: 404 });
+  if (!url || !imagemDoInstagram(url)) return new Response(null, { status: 404, headers: { "x-motivo": encodeURIComponent(dados.erro ?? "sem imagem") } });
 
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: "no-store" });

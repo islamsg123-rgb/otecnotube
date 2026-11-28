@@ -11,6 +11,8 @@ export interface DadosInstagram {
   foto?: string;
   legenda?: string;
   capa?: string;
+  /** Por que não deu para ler (só para diagnóstico). */
+  erro?: string;
 }
 
 const UA =
@@ -23,10 +25,13 @@ export async function dadosInstagram(v: Pick<VideoInstagram, "tipo" | "codigo">)
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(8000),
     });
-    if (!r.ok) return {};
-    return lerEmbed(await r.text());
-  } catch {
-    return {};
+    if (!r.ok) return { erro: `status ${r.status}` };
+    const h = await r.text();
+    const d = lerEmbed(h);
+    if (!d.capa) d.erro = `sem capa (${h.length} bytes, ${r.url.slice(0, 80)})`;
+    return d;
+  } catch (e) {
+    return { erro: String(e).slice(0, 120) };
   }
 }
 
