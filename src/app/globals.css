@@ -1,5 +1,5 @@
 /*
- * IDENTIDADE VISUAL O TECNOTUBE (provisória, até chegar a logo oficial)
+ * IDENTIDADE VISUAL O TECNOTUBE (logo oficial: T em movimento, escolhida em 28/11/2026)
  * Para trocar as cores, mude as variáveis abaixo (claro e escuro).
  */
 :root {
@@ -41,8 +41,8 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; le
 .top { position: sticky; top: 0; z-index: 50; background: var(--header); color: var(--header-fg); padding-top: env(safe-area-inset-top, 0px); }
 .top-row { display: flex; align-items: center; gap: 12px; height: 56px; }
 .logo { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: -0.02em; white-space: nowrap; }
-.logo-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; flex: none; }
-.logo-mark svg { width: 14px; height: 14px; fill: #fff; margin-left: 2px; }
+.logo-mark { width: 30px; height: 30px; border-radius: 8px; display: block; flex: none; }
+.logo-nome { font-style: italic; }
 .logo small { font-weight: 600; opacity: 0.7; font-size: 12px; margin-right: 2px; }
 .logo b { color: var(--logo-destaque); font-weight: 800; }
 .top-nav { display: none; gap: 4px; margin-left: 16px; }

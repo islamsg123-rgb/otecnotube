@@ -3,7 +3,7 @@ import Link from "next/link";
 import { exigirAdmin } from "@/lib/admin";
 import { bancoEmDemonstracao } from "@/lib/dados";
 import { MenuAdmin } from "@/components/admin/MenuAdmin";
-import { Triangulo } from "@/components/Icones";
+import { IconeMarca } from "@/components/Logo";
 import { sair } from "../entrar/acoes";
 
 export const metadata: Metadata = { title: { default: "Painel", template: "%s | Painel O Tecnotube" }, robots: { index: false } };
@@ -15,9 +15,7 @@ export default async function LayoutPainel({ children }: { children: React.React
     <div className="adm">
       <aside className="adm-lado">
         <Link href="/admin/" className="adm-marca">
-          <span className="logo-mark">
-            <Triangulo />
-          </span>
+          <IconeMarca />
           <span>
             O Tecnotube
             <small>Painel</small>
