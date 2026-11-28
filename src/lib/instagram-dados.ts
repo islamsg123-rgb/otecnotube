@@ -28,7 +28,13 @@ export async function dadosInstagram(v: Pick<VideoInstagram, "tipo" | "codigo">)
     if (!r.ok) return { erro: `status ${r.status}` };
     const h = await r.text();
     const d = lerEmbed(h);
-    if (!d.capa) d.erro = `sem capa (${h.length} bytes, ${r.url.slice(0, 80)})`;
+    if (!d.capa) {
+      const amostra = (m: string) => {
+        const i = h.indexOf(m);
+        return i < 0 ? "-" : h.slice(Math.max(0, i - 60), i + 160).replace(/\s+/g, " ");
+      };
+      d.erro = `sem capa (${h.length} bytes) | Caption: ${amostra('class="Caption"')} | Media: ${amostra("EmbeddedMedia")} | display_url: ${amostra("display_url")} | username: ${amostra("username")} | title: ${amostra("<title")}`;
+    }
     return d;
   } catch (e) {
     return { erro: String(e).slice(0, 120) };
