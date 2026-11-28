@@ -17,6 +17,10 @@ Sem o Supabase configurado, roda em **modo demonstração**: matérias de exempl
 4. Entrar em `/admin`, ir em **Configurações** e escolher o mesmo formato de link permanente do WordPress.
 5. Importar as matérias (ver abaixo), conferir, e só então apontar o domínio para a Vercel.
 
+**Como está montado hoje:** Supabase projeto `otecnotube` (região São Paulo) e Vercel projeto `otecnotube` no time tecpro-site.
+Enquanto o PR #1 não entra na `main`, a Vercel publica a branch `fundacao-site` como produção
+(Settings > Environments > Production). Depois do merge, voltar para `main`.
+
 ## Onde mexer
 - Cores e visual: `src/app/globals.css` (variáveis no topo, claro e escuro)
 - Logo: `src/components/Logo.tsx`, `public/logo.svg` e `public/icone.svg` (provisórios)
