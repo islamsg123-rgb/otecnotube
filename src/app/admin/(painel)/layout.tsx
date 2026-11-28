@@ -3,6 +3,7 @@ import Link from "next/link";
 import { exigirAdmin } from "@/lib/admin";
 import { bancoEmDemonstracao } from "@/lib/dados";
 import { MenuAdmin } from "@/components/admin/MenuAdmin";
+import { Triangulo } from "@/components/Icones";
 import { sair } from "../entrar/acoes";
 
 export const metadata: Metadata = { title: { default: "Painel", template: "%s | Painel O Tecnotube" }, robots: { index: false } };
@@ -14,17 +15,28 @@ export default async function LayoutPainel({ children }: { children: React.React
     <div className="adm">
       <aside className="adm-lado">
         <Link href="/admin/" className="adm-marca">
-          O Tecnotube <span>painel</span>
+          <span className="logo-mark">
+            <Triangulo />
+          </span>
+          <span>
+            O Tecnotube
+            <small>Painel</small>
+          </span>
         </Link>
         <MenuAdmin />
         <div className="adm-usuario">
-          <span>{email}</span>
-          <form action={sair}>
-            <button>Sair</button>
-          </form>
-          <Link href="/" target="_blank">
-            Ver o site ↗
-          </Link>
+          <span className="adm-eu">
+            <span className="adm-eu-av">{email.slice(0, 1).toUpperCase()}</span>
+            <span className="adm-eu-email">{email}</span>
+          </span>
+          <div className="adm-eu-acoes">
+            <Link href="/" target="_blank">
+              Ver o site ↗
+            </Link>
+            <form action={sair}>
+              <button>Sair</button>
+            </form>
+          </div>
         </div>
       </aside>
       <div className="adm-conteudo">

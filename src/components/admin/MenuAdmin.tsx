@@ -3,28 +3,65 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const ITENS = [
-  { href: "/admin/", nome: "Matérias" },
-  { href: "/admin/posts/novo/", nome: "+ Nova matéria" },
-  { href: "/admin/inicio/", nome: "Página inicial" },
-  { href: "/admin/categorias/", nome: "Editorias" },
-  { href: "/admin/redatores/", nome: "Redatores" },
-  { href: "/admin/estatisticas/", nome: "Estatísticas" },
-  { href: "/admin/redirecionamentos/", nome: "Redirecionamentos" },
-  { href: "/admin/newsletter/", nome: "Newsletter" },
-  { href: "/admin/importar/", nome: "Importar do WordPress" },
-  { href: "/admin/configuracoes/", nome: "Configurações" },
+/** Ícones do painel (traço, 24x24). */
+const IC: Record<string, string> = {
+  materias: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
+  nova: '<path d="M12 5v14M5 12h14"/>',
+  inicio: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',
+  editorias: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  redatores: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  estatisticas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  redirecionamentos: '<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>',
+  newsletter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  importar: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  configuracoes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-2.9-1.2l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00-1.2-2.9H3a2 2 0 110-4h.1a1.7 1.7 0 001.2-2.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 002.9-1.2V3a2 2 0 114 0v.1a1.7 1.7 0 002.9 1.2l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 001.2 2.9H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+};
+
+export function IconeAdm({ nome }: { nome: string }) {
+  return <svg viewBox="0 0 24 24" className="adm-ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC[nome] ?? IC.materias }} />;
+}
+
+const GRUPOS = [
+  {
+    titulo: "Conteúdo",
+    itens: [
+      { href: "/admin/", nome: "Matérias", icone: "materias" },
+      { href: "/admin/inicio/", nome: "Página inicial", icone: "inicio" },
+      { href: "/admin/categorias/", nome: "Editorias", icone: "editorias" },
+      { href: "/admin/redatores/", nome: "Redatores", icone: "redatores" },
+    ],
+  },
+  { titulo: "Acompanhar", itens: [{ href: "/admin/estatisticas/", nome: "Estatísticas", icone: "estatisticas" }] },
+  {
+    titulo: "Ajustes",
+    itens: [
+      { href: "/admin/configuracoes/", nome: "Configurações", icone: "configuracoes" },
+      { href: "/admin/redirecionamentos/", nome: "Redirecionamentos", icone: "redirecionamentos" },
+      { href: "/admin/newsletter/", nome: "Newsletter", icone: "newsletter" },
+      { href: "/admin/importar/", nome: "Importar do WordPress", icone: "importar" },
+    ],
+  },
 ];
 
 export function MenuAdmin() {
   const c = usePathname();
   const ativo = (h: string) => (h === "/admin/" ? c === "/admin/" || (c.startsWith("/admin/posts/") && !c.endsWith("/novo/")) : c.startsWith(h));
   return (
-    <nav className="adm-menu">
-      {ITENS.map((i) => (
-        <Link key={i.href} href={i.href} className={ativo(i.href) ? "on" : ""}>
-          {i.nome}
-        </Link>
+    <nav className="adm-menu" aria-label="Menu do painel">
+      <Link href="/admin/posts/novo/" className={`adm-nova ${c.endsWith("/posts/novo/") ? "on" : ""}`}>
+        <IconeAdm nome="nova" />
+        Nova matéria
+      </Link>
+      {GRUPOS.map((g) => (
+        <div key={g.titulo} className="adm-grupo">
+          <span className="adm-grupo-titulo">{g.titulo}</span>
+          {g.itens.map((i) => (
+            <Link key={i.href} href={i.href} className={ativo(i.href) ? "on" : ""} aria-current={ativo(i.href) ? "page" : undefined}>
+              <IconeAdm nome={i.icone} />
+              <span>{i.nome}</span>
+            </Link>
+          ))}
+        </div>
       ))}
     </nav>
   );
