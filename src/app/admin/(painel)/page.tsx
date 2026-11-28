@@ -89,7 +89,7 @@ export default async function VisaoGeral() {
   if (semDescricao.length)
     alertas.push({
       tipo: "aviso",
-      texto: `${semDescricao.length} ${semDescricao.length === 1 ? "matéria está" : "matérias estão"} sem descrição para o Google (resumo).`,
+      texto: `Dica: ${semDescricao.length} ${semDescricao.length === 1 ? "matéria não tem" : "matérias não têm"} resumo. O Google mostra o começo do texto no lugar; um resumo bem escrito costuma trazer mais cliques.`,
       detalhe: listaCurta(semDescricao),
     });
   const media7 = serie.slice(21, 28).reduce((a, d) => a + d.visitantes, 0) / 7;
