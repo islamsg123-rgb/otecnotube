@@ -1,40 +1,53 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CabecalhoSecao } from "@/components/CartoesPost";
 
 export const metadata: Metadata = {
-  title: "Apps",
-  description: "Aplicativos úteis do Tecno Tube para resolver coisas do dia a dia.",
+  title: "Apps grátis do Tecnotube",
+  description: "Ferramentas gratuitas do Tecnotube para resolver coisas do dia a dia direto no navegador, como o gerador de currículo com IA.",
   alternates: { canonical: "/apps/" },
 };
 
 const APPS = [
   {
     href: "/apps/curriculo/",
-    icone: "📄",
+    capa: "/apps/curriculo-capa.jpg",
     nome: "Gerador de currículo com IA",
-    texto: "Escreva do seu jeito, a IA deixa profissional e você baixa o PDF grátis. Sem cadastro.",
+    texto: "Escreva do seu jeito e a IA deixa profissional. Escolha um dos 4 modelos e baixe o PDF grátis, sem cadastro.",
+    selos: ["Com IA", "Grátis", "PDF"],
   },
 ];
 
 export default function Apps() {
   return (
-    <div className="col">
-      <section>
-        <CabecalhoSecao titulo="Apps" h1 />
-        <p className="sec-desc">Ferramentas úteis e gratuitas para resolver coisas do dia a dia, direto no navegador.</p>
-        <div className="apps-grade">
-          {APPS.map((a) => (
-            <Link key={a.href} href={a.href} className="panel app-cartao">
-              <span className="app-icone" aria-hidden="true">
-                {a.icone}
+    <div className="col apps-pagina">
+      <header className="apps-hero">
+        <span className="apps-hero-selo">✨ Novo</span>
+        <h1>Apps do Tecnotube</h1>
+        <p>Ferramentas grátis que resolvem coisas do dia a dia, direto no navegador. Sem instalar nada e sem cadastro.</p>
+      </header>
+
+      <section aria-label="Aplicativos" className="apps-grade">
+        {APPS.map((a, i) => (
+          <Link key={a.href} href={a.href} className={`app-cartao ${i === 0 ? "destaque" : ""}`}>
+            <span className="app-capa">
+              <img src={a.capa} alt="" width={1200} height={630} loading={i === 0 ? "eager" : "lazy"} />
+            </span>
+            <span className="app-info">
+              <span className="app-selos">
+                {a.selos.map((s) => (
+                  <small key={s}>{s}</small>
+                ))}
               </span>
-              <span>
-                <b>{a.nome}</b>
-                <small>{a.texto}</small>
-              </span>
-            </Link>
-          ))}
+              <b>{a.nome}</b>
+              <span className="app-texto">{a.texto}</span>
+              <span className="app-botao">Usar agora →</span>
+            </span>
+          </Link>
+        ))}
+        <div className="app-embreve">
+          <span aria-hidden="true">🧰</span>
+          <b>Mais apps chegando</b>
+          <small>Estamos preparando novas ferramentas úteis. Volte em breve.</small>
         </div>
       </section>
     </div>

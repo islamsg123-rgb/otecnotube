@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   title: TITULO,
   description: DESCRICAO,
   alternates: { canonical: "/apps/curriculo/" },
-  openGraph: { title: TITULO, description: DESCRICAO, url: "/apps/curriculo/" },
+  openGraph: { title: TITULO, description: DESCRICAO, url: "/apps/curriculo/", images: [{ url: "/apps/curriculo-capa.jpg", width: 1800, height: 945, alt: TITULO }] },
+  twitter: { card: "summary_large_image", images: ["/apps/curriculo-capa.jpg"] },
 };
 
 const PERGUNTAS = [
@@ -47,6 +48,7 @@ export default function PaginaCurriculo() {
         "@type": "WebApplication",
         name: TITULO,
         url,
+        image: urlAbsoluta("/apps/curriculo-capa.jpg"),
         applicationCategory: "BusinessApplication",
         operatingSystem: "Qualquer navegador",
         inLanguage: "pt-BR",
