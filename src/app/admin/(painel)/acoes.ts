@@ -10,7 +10,7 @@ import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
 import { POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
 import { importarWxr, type ResultadoImportacao } from "@/lib/wordpress/importar";
 import { criarCopiadorDeImagens } from "@/lib/wordpress/imagens";
-import { limparLinksInstagram } from "@/lib/instagram";
+import { lerLinkInstagram, limparLinksInstagram } from "@/lib/instagram";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ouNulo = (s: string) => s || null;
@@ -214,8 +214,19 @@ export async function salvarConfiguracoes(f: FormData) {
     adsTxtExtra: String(f.get("adsTxtExtra") ?? "").slice(0, 5000),
     youtubeCanalId: txt(f, "youtubeCanalId"),
     instagramVideos: limparLinksInstagram(String(f.get("instagramVideos") ?? "")),
+    instagramUsuario: txt(f, "instagramUsuario").replace(/^@/, "").replace(/[^\w.]/g, "").slice(0, 30),
+    instagramLegendas: {},
     mostrarTicker: f.get("mostrarTicker") === "on",
   };
+  // Legendas: só dos vídeos que continuam na lista.
+  for (const url of c.instagramVideos ?? []) {
+    const v = lerLinkInstagram(url);
+    const leg = v ? String(f.get(`legenda_${v.codigo}`) ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2200) : "";
+    if (v && leg) c.instagramLegendas![v.codigo] = leg;
+  }
+  const foto = f.get("instagramFoto");
+  if (foto instanceof File && foto.size > 0) c.instagramFoto = await guardarImagem(foto, "instagram", "perfil");
+  else if (f.get("instagramFotoRemover") === "on") c.instagramFoto = "";
   await banco.salvarConfiguracoes(c);
   atualizarSite();
   revalidatePath("/ads.txt");

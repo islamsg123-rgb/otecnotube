@@ -64,6 +64,12 @@ export interface Configuracoes {
   youtubeCanalId: string;
   /** Links de Reels/posts do Instagram que aparecem na aba Vídeos, na ordem colada. */
   instagramVideos: string[];
+  /** Usuário do Instagram (sem @) mostrado em cima da legenda na tela cheia. */
+  instagramUsuario: string;
+  /** Foto de perfil mostrada na tela cheia (enviada pelo painel). */
+  instagramFoto: string;
+  /** Legenda de cada vídeo, pelo código do Reel. */
+  instagramLegendas: Record<string, string>;
   mostrarTicker: boolean;
 }
 
@@ -84,5 +90,8 @@ export const CONFIG_PADRAO: Configuracoes = {
   adsTxtExtra: "",
   youtubeCanalId: "",
   instagramVideos: [],
+  instagramUsuario: "",
+  instagramFoto: "",
+  instagramLegendas: {},
   mostrarTicker: true,
 };

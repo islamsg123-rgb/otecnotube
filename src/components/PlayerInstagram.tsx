@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { VideoInstagram } from "@/lib/instagram";
-import { Triangulo } from "./Icones";
 
 /*
  * O Instagram não oferece um "player puro": o embed oficial sempre vem com
@@ -21,10 +20,12 @@ const SOBRA = 4; // corta um pouquinho das bordas para não aparecer fio branco
 
 export interface ItemReel {
   v: VideoInstagram;
-  usuario?: string;
   legenda?: string;
-  temCapa: boolean;
-  temFoto: boolean;
+}
+
+export interface PerfilInstagram {
+  usuario?: string;
+  foto?: string;
 }
 
 function Recorte({ v, lazy = true }: { v: VideoInstagram; lazy?: boolean }) {
@@ -69,24 +70,12 @@ const Svg = ({ d, size = 22 }: { d: string; size?: number }) => (
   </svg>
 );
 
-/** Miniatura na grade: capa original do Reel; ao tocar, abre em tela cheia. */
+/** Miniatura na grade: a capa vem do próprio player recortado; o toque abre a tela cheia. */
 function CartaoReel({ it, onAbrir }: { it: ItemReel; onAbrir: () => void }) {
-  const [semCapa, setSemCapa] = useState(!it.temCapa);
   return (
     <div className="insta">
-      {semCapa ? (
-        <Recorte v={it.v} />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="insta-capa" src={`/api/instagram/${it.v.codigo}/capa`} alt="" loading="lazy" decoding="async" onError={() => setSemCapa(true)} />
-      )}
-      <button type="button" className="insta-abrir" aria-label={`Assistir: ${it.legenda?.split("\n")[0].slice(0, 80) || "vídeo do Instagram"}`} onClick={onAbrir}>
-        {!semCapa && (
-          <span className="insta-play">
-            <Triangulo />
-          </span>
-        )}
-      </button>
+      <Recorte v={it.v} />
+      <button type="button" className="insta-abrir" aria-label={`Assistir: ${it.legenda?.split("\n")[0].slice(0, 80) || "vídeo do Instagram"}`} onClick={onAbrir} />
     </div>
   );
 }
@@ -101,7 +90,7 @@ function Legenda({ texto }: { texto: string }) {
 }
 
 /** Tela cheia estilo aba Reels: um vídeo por tela, arrasta para cima para o próximo. */
-function VisorReels({ itens, inicial, onFechar }: { itens: ItemReel[]; inicial: number; onFechar: () => void }) {
+function VisorReels({ itens, perfil, inicial, onFechar }: { itens: ItemReel[]; perfil: PerfilInstagram; inicial: number; onFechar: () => void }) {
   const lista = useRef<HTMLDivElement>(null);
   const [ativo, setAtivo] = useState(inicial);
   const [geracao, setGeracao] = useState(() => itens.map(() => 0));
@@ -161,23 +150,23 @@ function VisorReels({ itens, inicial, onFechar }: { itens: ItemReel[]; inicial: 
     <div className="reels" role="dialog" aria-modal="true" aria-label="Vídeos do Instagram">
       <div className="reels-lista" ref={lista}>
         {itens.map((it, i) => {
-          const perfil = it.usuario ? `https://www.instagram.com/${it.usuario}/` : it.v.url;
+          const linkPerfil = perfil.usuario ? `https://www.instagram.com/${perfil.usuario}/` : it.v.url;
           return (
             <section className="reel" data-i={i} key={it.v.codigo}>
               <div className="reel-video">
                 {Math.abs(i - ativo) <= 1 && <Recorte key={geracao[i]} v={it.v} lazy={false} />}
                 <div className="reel-info">
                   <div className="reel-autor">
-                    {it.usuario && (
-                      <a className="reel-perfil" href={perfil} target="_blank" rel="noopener">
-                        {it.temFoto && (
+                    {perfil.usuario && (
+                      <a className="reel-perfil" href={linkPerfil} target="_blank" rel="noopener">
+                        {perfil.foto && (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={`/api/instagram/${it.v.codigo}/foto`} alt="" width={32} height={32} />
+                          <img src={perfil.foto} alt="" width={32} height={32} />
                         )}
-                        <span>{it.usuario}</span>
+                        <span>{perfil.usuario}</span>
                       </a>
                     )}
-                    <a className="reel-ig" href={perfil} target="_blank" rel="noopener">
+                    <a className="reel-ig" href={linkPerfil} target="_blank" rel="noopener">
                       Abrir no Instagram
                     </a>
                   </div>
@@ -203,7 +192,7 @@ function VisorReels({ itens, inicial, onFechar }: { itens: ItemReel[]; inicial: 
   );
 }
 
-export function GradeReels({ itens }: { itens: ItemReel[] }) {
+export function GradeReels({ itens, perfil }: { itens: ItemReel[]; perfil: PerfilInstagram }) {
   const [aberto, setAberto] = useState<number | null>(null);
   const empilhou = useRef(false);
 
@@ -236,7 +225,7 @@ export function GradeReels({ itens }: { itens: ItemReel[] }) {
           <CartaoReel key={it.v.codigo} it={it} onAbrir={() => abrir(i)} />
         ))}
       </div>
-      {aberto !== null && <VisorReels itens={itens} inicial={aberto} onFechar={fechar} />}
+      {aberto !== null && <VisorReels itens={itens} perfil={perfil} inicial={aberto} onFechar={fechar} />}
     </>
   );
 }
