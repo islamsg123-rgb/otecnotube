@@ -33,6 +33,21 @@ const nextConfig: NextConfig = {
     };
   },
 
+  async headers() {
+    return [
+      // Guarda as imagens na rede da Vercel (CDN). Sem isso, cada visita buscaria a imagem no Supabase
+      // e o limite de tráfego do plano grátis acabaria em poucos dias.
+      {
+        source: "/wp-content/uploads/:caminho*",
+        headers: [
+          { key: "x-vercel-enable-rewrite-caching", value: "1" },
+          { key: "Vercel-CDN-Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+    ];
+  },
+
   async redirects() {
     return [
       // Sitemaps do Yoast / Rank Math / WordPress -> sitemap novo
