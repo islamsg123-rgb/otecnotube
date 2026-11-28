@@ -10,8 +10,8 @@ export const ABAS = [
   { href: "/", nome: "Início", icone: "home" },
   { href: "/em-alta/", nome: "Em alta", icone: "fire" },
   { href: "/explorar/", nome: "Explorar", icone: "grid" },
+  { href: "/apps/", nome: "Apps", icone: "apps" },
   { href: "/videos/", nome: "Vídeos", icone: "play" },
-  { href: "/salvos/", nome: "Salvos", icone: "bookmark" },
 ];
 
 function abaAtiva(caminho: string) {
@@ -32,8 +32,7 @@ export function MenuTopo() {
   );
 }
 
-export function AbasInferiores() {
-  const ativa = abaAtiva(usePathname());
+function useTotalSalvos() {
   const [salvos, setSalvos] = useState(0);
   useEffect(() => {
     const atualizar = () => setSalvos(lerSalvos().length);
@@ -45,6 +44,11 @@ export function AbasInferiores() {
       removeEventListener("storage", atualizar);
     };
   }, []);
+  return salvos;
+}
+
+export function AbasInferiores() {
+  const ativa = abaAtiva(usePathname());
   return (
     <nav className="tabbar" aria-label="Navegação principal">
       <div className="in">
@@ -52,11 +56,22 @@ export function AbasInferiores() {
           <Link key={a.href} href={a.href} className={`tab ${a.href === ativa ? "on" : ""}`} aria-current={a.href === ativa ? "page" : undefined}>
             <Icone nome={a.icone} />
             <span>{a.nome}</span>
-            {a.href === "/salvos/" && salvos > 0 && <span className="badge">{salvos}</span>}
           </Link>
         ))}
       </div>
     </nav>
+  );
+}
+
+/** Salvos fica no topo, ao lado do botão de modo escuro. */
+export function BotaoSalvos() {
+  const salvos = useTotalSalvos();
+  const ativo = usePathname().startsWith("/salvos/");
+  return (
+    <Link href="/salvos/" className={`icon-btn salvos-btn${ativo ? " on" : ""}`} aria-label={salvos ? `Salvos (${salvos})` : "Salvos"} aria-current={ativo ? "page" : undefined}>
+      <Icone nome="bookmark" />
+      {salvos > 0 && <span className="badge">{salvos}</span>}
+    </Link>
   );
 }
 

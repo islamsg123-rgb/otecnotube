@@ -15,7 +15,7 @@ export interface ResultadoImportacao {
 }
 
 /** Endereços que o site novo usa e que uma matéria antiga não pode ocupar. */
-const RESERVADOS = ["/em-alta/", "/explorar/", "/videos/", "/salvos/", "/busca/", "/admin/", "/api/", "/feed/"];
+const RESERVADOS = ["/em-alta/", "/explorar/", "/videos/", "/apps/", "/salvos/", "/busca/", "/admin/", "/api/", "/feed/"];
 
 export function detectarEstrutura(caminhos: string[]): string {
   const amostra = caminhos.slice(0, 200);

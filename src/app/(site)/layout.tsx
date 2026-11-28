@@ -3,7 +3,7 @@ import { banco, bancoEmDemonstracao, categorias, configuracoes } from "@/lib/dad
 import { SITE } from "@/lib/site";
 import { Logo } from "@/components/Logo";
 import { Icone } from "@/components/Icones";
-import { AbasInferiores, BotaoTema, Chips, MenuTopo, Ticker } from "@/components/Navegacao";
+import { AbasInferiores, BotaoSalvos, BotaoTema, Chips, MenuTopo, Ticker } from "@/components/Navegacao";
 import { Toast } from "@/components/Toast";
 
 export default async function LayoutSite({ children }: { children: React.ReactNode }) {
@@ -26,6 +26,7 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
                 <Icone nome="search" />
               </Link>
               <BotaoTema />
+              <BotaoSalvos />
             </div>
           </div>
           <Chips itens={[{ href: "/", nome: "Tudo" }, ...cats.filter((c) => c.total > 0 || bancoEmDemonstracao).map((c) => ({ href: `${base}${c.slug}/`, nome: c.curto || c.nome }))]} />

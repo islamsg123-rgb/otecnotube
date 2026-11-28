@@ -51,6 +51,9 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; le
 .top-actions { margin-left: auto; display: flex; gap: 4px; }
 .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.salvos-btn { position: relative; }
+.salvos-btn.on { background: rgba(255, 255, 255, 0.14); }
+.salvos-btn .badge { position: absolute; top: 3px; right: 2px; background: var(--hot); color: #fff; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; line-height: 1; }
 .icon-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-block: 10px 12px; scrollbar-width: none; }
