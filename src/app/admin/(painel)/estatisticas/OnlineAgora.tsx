@@ -6,8 +6,15 @@ import { lerOnline } from "./acoes";
 
 const NOMES: Record<string, string> = { "/": "Página inicial", "/em-alta/": "Em alta", "/explorar/": "Explorar", "/videos/": "Vídeos", "/apps/": "Apps", "/salvos/": "Salvos", "/busca/": "Busca" };
 
+const nome = (d: { titulos: Record<string, string> }, c: string) => d.titulos[c] ?? NOMES[c] ?? c;
+/** Só as primeiras palavras do título (o inteiro aparece ao passar o mouse). */
+const curto = (t: string) => {
+  const p = t.split(/\s+/);
+  return p.length > 6 ? `${p.slice(0, 6).join(" ")}…` : t;
+};
+
 /** Pessoas com o site aberto agora (avisos dos últimos 3 minutos). Atualiza sozinho a cada 20 segundos. */
-export function OnlineAgora({ inicial }: { inicial: Dados & { titulos: Record<string, string> } }) {
+export function OnlineAgora({ inicial, compacto = false }: { inicial: Dados & { titulos: Record<string, string> }; compacto?: boolean }) {
   const [d, setD] = useState(inicial);
   useEffect(() => {
     const t = setInterval(() => {
@@ -15,6 +22,18 @@ export function OnlineAgora({ inicial }: { inicial: Dados & { titulos: Record<st
     }, 20_000);
     return () => clearInterval(t);
   }, []);
+  if (compacto)
+    return (
+      <div className="adm-cartao adm-online-compacto">
+        <small>
+          <span className="ponto" aria-hidden="true" /> Online agora
+        </small>
+        <strong>{d.total.toLocaleString("pt-BR")}</strong>
+        <a href="/admin/estatisticas/" className="adm-var">
+          Ver páginas →
+        </a>
+      </div>
+    );
   return (
     <div className="adm-cartao adm-online">
       <div className="adm-online-topo">
@@ -29,8 +48,8 @@ export function OnlineAgora({ inicial }: { inicial: Dados & { titulos: Record<st
         <ul className="adm-online-lista">
           {d.paginas.slice(0, 8).map((p) => (
             <li key={p.caminho}>
-              <a href={p.caminho} target="_blank" className="adm-link">
-                {d.titulos[p.caminho] ?? NOMES[p.caminho] ?? p.caminho}
+              <a href={p.caminho} target="_blank" className="adm-link" title={nome(d, p.caminho)}>
+                {curto(nome(d, p.caminho))}
               </a>
               <b>{p.pessoas}</b>
             </li>

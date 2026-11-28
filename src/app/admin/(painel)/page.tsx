@@ -119,9 +119,9 @@ export default async function VisaoGeral() {
       </div>
 
       {/* 1. Resumo do dia */}
-      <div className="adm-duas">
-        <OnlineAgora inicial={online} />
-        <div className="adm-numeros" style={{ marginBottom: 14 }}>
+      <div>
+        <div className="adm-numeros adm-resumo" style={{ marginBottom: 14 }}>
+          <OnlineAgora inicial={online} compacto />
           <div className="adm-cartao">
             <small>Visitantes hoje</small>
             <strong>{n(hoje.visitantes)}</strong>
