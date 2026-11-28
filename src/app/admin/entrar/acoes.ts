@@ -21,7 +21,8 @@ export async function entrar(_: EstadoEntrar, f: FormData): Promise<EstadoEntrar
   // Não avisamos se o e-mail tem acesso ou não (segurança); só quem está em ADMIN_EMAILS recebe o link.
   if (eAdmin(email)) {
     const h = await headers();
-    const origem = process.env.NEXT_PUBLIC_SITE_URL ?? h.get("origin") ?? `https://${h.get("host")}`;
+    // O link volta para o mesmo endereço onde a pessoa pediu (site oficial ou endereço de teste da Vercel).
+    const origem = h.get("origin") ?? (h.get("host") ? `https://${h.get("host")}` : process.env.NEXT_PUBLIC_SITE_URL);
     const { error } = await (await supabaseDoServidor()).auth.signInWithOtp({
       email,
       options: { emailRedirectTo: `${origem}/admin/auth/callback/`, shouldCreateUser: true },
