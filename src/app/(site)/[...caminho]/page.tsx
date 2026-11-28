@@ -90,7 +90,7 @@ export default async function PaginaPorEndereco({ params }: Props) {
             <section>
               <CabecalhoSecao titulo={titulo + (rota.pagina > 1 ? ` · página ${rota.pagina}` : "")} h1 />
               {rota.tipo === "categoria" && rota.categoria.descricao && <p className="sec-desc">{rota.categoria.descricao}</p>}
-              {posts.length ? <ListaPosts posts={posts} cats={cats} /> : <Vazio titulo="Nada por aqui ainda" texto="Ainda não há matérias publicadas aqui." />}
+              {posts.length ? <ListaPosts posts={posts} cats={cats} mostrarFixados={rota.tipo === "categoria"} /> : <Vazio titulo="Nada por aqui ainda" texto="Ainda não há matérias publicadas aqui." />}
               <Paginacao pagina={rota.pagina} total={total} base={base} />
             </section>
           </div>

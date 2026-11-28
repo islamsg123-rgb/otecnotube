@@ -6,7 +6,7 @@ import { ListaOrdenavel } from "@/components/admin/ListaOrdenavel";
 import { dataHora } from "@/lib/formatar";
 import { salvarOrdemMaterias } from "../../acoes";
 
-export const metadata: Metadata = { title: "Ordem das matérias" };
+export const metadata: Metadata = { title: "Fixar e ordenar matérias" };
 
 export default async function OrdemDaEditoria({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ salvo?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -16,15 +16,15 @@ export default async function OrdemDaEditoria({ params, searchParams }: { params
   return (
     <>
       <div className="adm-topo">
-        <h1>Ordem: {cat.nome}</h1>
+        <h1>{cat.nome}: fixar e ordenar</h1>
         <Link href={`/${config.baseCategoria}/${cat.slug}/`} target="_blank" className="adm-btn sec">
           Ver a editoria no site ↗
         </Link>
       </div>
-      {sp.salvo && <p className="adm-ok">Ordem salva! Já está valendo no site.</p>}
+      {sp.salvo && <p className="adm-ok">Salvo! Já está valendo no site.</p>}
       <p className="adm-dica">
-        Arraste pelo ⠿ (ou use as setas) para escolher a ordem em que as matérias aparecem na página da editoria. As <b>fixadas</b> ficam sempre no topo. Matérias novas entram
-        logo abaixo das fixadas.
+        Toque em <b>Fixar no topo</b> em até <b>3 matérias</b>: elas ficam sempre em primeiro na página da editoria, com o selo 📌 Fixado. Para mudar a ordem das outras, arraste
+        pelo ⠿ ou use as setas. Matérias novas entram logo abaixo das fixadas. Depois, toque em <b>Salvar</b>.
       </p>
       <form action={salvarOrdemMaterias} className="adm-form">
         <input type="hidden" name="categoriaId" value={cat.id} />
@@ -35,7 +35,7 @@ export default async function OrdemDaEditoria({ params, searchParams }: { params
           textoVazio="Essa editoria ainda não tem matérias publicadas."
         />
         <div>
-          <button className="adm-btn">Salvar ordem</button>{" "}
+          <button className="adm-btn">Salvar</button>{" "}
           <Link href="/admin/categorias/" className="adm-btn sec">
             Voltar
           </Link>

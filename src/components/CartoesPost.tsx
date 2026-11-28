@@ -24,12 +24,18 @@ export function Meta({ p }: { p: PostResumo }) {
   );
 }
 
-export function LinhaPost({ p, cats }: { p: PostResumo; cats: MapaCategorias }) {
+export function LinhaPost({ p, cats, fixado = false }: { p: PostResumo; cats: MapaCategorias; fixado?: boolean }) {
   const c = cat(p, cats);
   return (
-    <Link href={p.caminho} className="row">
+    <Link href={p.caminho} className={`row ${fixado ? "fixado" : ""}`}>
       <div className="body">
-        <span className="cat-pill">{nomeCat(c)}</span>
+        {fixado ? (
+          <span className="cat-pill fixo">
+            <Icone nome="pin" /> Fixado
+          </span>
+        ) : (
+          <span className="cat-pill">{nomeCat(c)}</span>
+        )}
         <h3>{p.titulo}</h3>
         <Meta p={p} />
       </div>
@@ -38,11 +44,11 @@ export function LinhaPost({ p, cats }: { p: PostResumo; cats: MapaCategorias }) 
   );
 }
 
-export function ListaPosts({ posts, cats }: { posts: PostResumo[]; cats: MapaCategorias }) {
+export function ListaPosts({ posts, cats, mostrarFixados = false }: { posts: PostResumo[]; cats: MapaCategorias; mostrarFixados?: boolean }) {
   return (
     <div className="list">
       {posts.map((p) => (
-        <LinhaPost key={p.id} p={p} cats={cats} />
+        <LinhaPost key={p.id} p={p} cats={cats} fixado={mostrarFixados && p.fixado} />
       ))}
     </div>
   );

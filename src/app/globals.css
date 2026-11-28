@@ -538,3 +538,10 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 .adm-online-lista a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-como summary { cursor: pointer; font-weight: 600; }
 .adm-como ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; line-height: 1.5; }
+
+/* Matérias fixadas no topo da editoria */
+.row.fixado { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.cat-pill.fixo { gap: 4px; }
+.cat-pill.fixo svg { width: 13px; height: 13px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }
+.adm-fixados { margin: 0 0 8px; font-weight: 600; font-size: 0.92rem; }
+.adm-fixados.cheio { color: var(--aviso-fg); }

@@ -17,6 +17,7 @@ export function ListaOrdenavel({
   itens,
   nome,
   comFixar = false,
+  maxFixados = 3,
   comRemover = false,
   adicionaveis = [],
   textoVazio = "Nada na lista.",
@@ -24,6 +25,7 @@ export function ListaOrdenavel({
   itens: ItemOrdem[];
   nome: string;
   comFixar?: boolean;
+  maxFixados?: number;
   comRemover?: boolean;
   adicionaveis?: ItemOrdem[];
   textoVazio?: string;
@@ -81,11 +83,18 @@ export function ListaOrdenavel({
       return [...n.filter((x) => x.fixado), ...n.filter((x) => !x.fixado)];
     });
 
+  const totalFixados = lista.filter((x) => x.fixado).length;
   const disponiveis = adicionaveis.filter((a) => !lista.some((x) => x.id === a.id));
 
   return (
     <div className="adm-ordem">
       <input type="hidden" name={nome} value={JSON.stringify(lista.map((x) => ({ id: x.id, fixado: Boolean(x.fixado) })))} />
+      {comFixar && lista.length > 0 && (
+        <p className={`adm-fixados ${totalFixados >= maxFixados ? "cheio" : ""}`}>
+          📌 {totalFixados} de {maxFixados} fixadas no topo
+          {totalFixados >= maxFixados && " · para fixar outra, desafixe uma"}
+        </p>
+      )}
       {lista.length === 0 && <p className="adm-dica">{textoVazio}</p>}
       <ol>
         {lista.map((x, i) => (
@@ -117,7 +126,13 @@ export function ListaOrdenavel({
                 ↓
               </button>
               {comFixar && (
-                <button type="button" onClick={() => alternarFixado(i)} className={x.fixado ? "on" : ""}>
+                <button
+                  type="button"
+                  onClick={() => alternarFixado(i)}
+                  className={x.fixado ? "on" : ""}
+                  disabled={!x.fixado && totalFixados >= maxFixados}
+                  title={!x.fixado && totalFixados >= maxFixados ? `Máximo de ${maxFixados} fixadas. Desafixe uma primeiro.` : undefined}
+                >
                   {x.fixado ? "Desafixar" : "Fixar no topo"}
                 </button>
               )}

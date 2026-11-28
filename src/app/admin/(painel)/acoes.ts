@@ -16,6 +16,8 @@ import { lerLinkInstagram, limparLinksInstagram } from "@/lib/instagram";
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ouNulo = (s: string) => s || null;
 
+const MAX_FIXADAS = 3;
+
 const TIPOS_IMAGEM: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 
 async function guardarImagem(arq: File, pasta: string, nome: string): Promise<string> {
@@ -193,7 +195,10 @@ export async function salvarOrdemMaterias(f: FormData) {
   const catId = Number(txt(f, "categoriaId"));
   const cat = await categoriaPorId(catId);
   if (!cat) redirect("/admin/categorias/");
-  await banco.salvarOrdemCategoria(lerOrdem(f, "ordem"));
+  // No máximo 3 fixadas por editoria (as primeiras da lista).
+  let fixadas = 0;
+  const ordem = lerOrdem(f, "ordem").map((x) => ({ ...x, fixado: x.fixado && ++fixadas <= MAX_FIXADAS }));
+  await banco.salvarOrdemCategoria(ordem);
   const config = await configuracoes();
   atualizarSite(`/${config.baseCategoria}/${cat.slug}/`);
   redirect(`/admin/categorias/${catId}/?salvo=1`);

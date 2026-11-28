@@ -82,7 +82,7 @@ export default async function Categorias({ searchParams }: { searchParams: Promi
             <button className="adm-btn sec">Salvar</button>
             <span className="adm-dica">{c.total} matérias</span>
             <Link href={`/admin/categorias/${c.id}/`} className="adm-btn sec">
-              Ordenar matérias →
+              📌 Fixar e ordenar matérias
             </Link>
           </form>
           <form action={excluirCategoria}>
