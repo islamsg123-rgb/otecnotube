@@ -300,6 +300,7 @@ export async function salvarConfiguracoes(f: FormData) {
     baseTag: limpaBase(txt(f, "baseTag"), "tag"),
     adsenseCliente: cliente && !cliente.startsWith("ca-") ? `ca-${cliente}` : cliente,
     adsenseSlots: Object.fromEntries(POSICOES_ANUNCIO.map((p) => [p, txt(f, `slot_${p}`).replace(/\D/g, "")])),
+    adsenseFeedLayoutKey: txt(f, "adsenseFeedLayoutKey").replace(/[^\w+-]/g, "").slice(0, 40),
     adsTxtExtra: String(f.get("adsTxtExtra") ?? "").slice(0, 5000),
     youtubeCanalId: txt(f, "youtubeCanalId"),
     googleTag: txt(f, "googleTag").replace(/[^\w-]/g, "").toUpperCase().slice(0, 30),

@@ -7,6 +7,7 @@ import { AbasInferiores, BotaoSalvos, BotaoTema, Chips, MenuTopo, Ticker } from 
 import { Toast } from "@/components/Toast";
 import { Rastreador } from "@/components/Rastreador";
 import { AvisoEquipe } from "@/components/AvisoEquipe";
+import { AjusteAncora } from "@/components/AjusteAncora";
 
 export default async function LayoutSite({ children }: { children: React.ReactNode }) {
   const [cats, config, ultimas] = await Promise.all([categoriasVisiveis(), configuracoes(), banco.listarPublicados({ limite: 5 })]);
@@ -68,6 +69,7 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
         </div>
       </footer>
       <AbasInferiores />
+      <AjusteAncora />
       <Toast />
     </>
   );

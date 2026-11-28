@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import type { Categoria, PostResumo } from "@/lib/tipos";
 import { numeroCurto, tempoRelativo } from "@/lib/formatar";
@@ -44,11 +45,28 @@ export function LinhaPost({ p, cats, fixado = false }: { p: PostResumo; cats: Ma
   );
 }
 
-export function ListaPosts({ posts, cats, mostrarFixados = false }: { posts: PostResumo[]; cats: MapaCategorias; mostrarFixados?: boolean }) {
+/** Um anúncio In-feed a cada tantas matérias nas listas (nunca no começo nem no fim da lista). */
+const FEED_A_CADA = 5;
+
+export function ListaPosts({
+  posts,
+  cats,
+  mostrarFixados = false,
+  anuncio,
+}: {
+  posts: PostResumo[];
+  cats: MapaCategorias;
+  mostrarFixados?: boolean;
+  /** Anúncio In-feed intercalado na lista (ex.: <Anuncio posicao="feed" />). Fica fora daqui para este arquivo servir também a telas do navegador. */
+  anuncio?: ReactNode;
+}) {
   return (
     <div className="list">
-      {posts.map((p) => (
-        <LinhaPost key={p.id} p={p} cats={cats} fixado={mostrarFixados && p.fixado} />
+      {posts.map((p, i) => (
+        <Fragment key={p.id}>
+          <LinhaPost p={p} cats={cats} fixado={mostrarFixados && p.fixado} />
+          {anuncio && (i + 1) % FEED_A_CADA === 0 && i < posts.length - 1 && anuncio}
+        </Fragment>
       ))}
     </div>
   );

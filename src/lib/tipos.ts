@@ -64,6 +64,8 @@ export interface Configuracoes {
   baseTag: string;
   adsenseCliente: string;
   adsenseSlots: Partial<Record<PosicaoAnuncio, string>>;
+  /** "data-ad-layout-key" do bloco In-feed (vem junto com o código do bloco no AdSense). */
+  adsenseFeedLayoutKey: string;
   /** Texto extra do ads.txt (outras redes). A linha do AdSense é gerada sozinha. */
   adsTxtExtra: string;
   youtubeCanalId: string;
@@ -99,7 +101,7 @@ export interface Configuracoes {
 /** Chave usada para achar a foto do redator pelo nome. */
 export const chaveRedator = (nome: string) => nome.trim().toLowerCase();
 
-export const POSICOES_ANUNCIO = ["topo_lista", "meio_artigo", "fim_artigo", "lateral"] as const;
+export const POSICOES_ANUNCIO = ["topo_lista", "artigo_1", "artigo_2", "artigo_3", "multiplex", "feed", "lateral"] as const;
 export type PosicaoAnuncio = (typeof POSICOES_ANUNCIO)[number];
 
 export const CONFIG_PADRAO: Configuracoes = {
@@ -110,9 +112,14 @@ export const CONFIG_PADRAO: Configuracoes = {
   adsenseCliente: process.env.NEXT_PUBLIC_ADSENSE_CLIENTE || "ca-pub-1004947120322150",
   adsenseSlots: {
     topo_lista: "2741529898", // "Anuncio meio da pagina inicial"
-    meio_artigo: "1377165690", // "Novo site meio do post"
+    artigo_1: "3121768495", // In-article "Novo site - materia in-article 1" (depois do 2º parágrafo)
+    artigo_2: "6224388648", // In-article "Novo site - materia in-article 2 (meio)"
+    artigo_3: "6633958899", // In-article "Novo site - materia in-article 3 (fim)"
+    multiplex: "4606561355", // Multiplex "Novo site - fim da materia multiplex"
+    feed: "8182523486", // In-feed "Novo site - listas in-feed"
     lateral: "3783478393", // "anuncio lateral esquerda"
   },
+  adsenseFeedLayoutKey: "-fb+5w+4e-db+86",
   adsTxtExtra: "",
   youtubeCanalId: "",
   instagramVideos: [],

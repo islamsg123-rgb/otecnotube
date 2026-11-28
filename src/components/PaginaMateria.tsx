@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { chaveRedator, type Categoria, type Configuracoes, type Post, type PostResumo } from "@/lib/tipos";
 import { banco, categorias, configuracoes } from "@/lib/dados";
 import { dataHora, tempoLeitura, tempoRelativo, textoPuro } from "@/lib/formatar";
 import { organizacao } from "@/lib/dados-estruturados";
-import { dividirParaAnuncio, imagensPreguicosas, imagensResponsivas } from "@/lib/html";
+import { dividirParaAnuncios, imagensPreguicosas, imagensResponsivas } from "@/lib/html";
 import { ID_ORG, REDACAO, SITE, urlAbsoluta, urlAutor } from "@/lib/site";
 
 const dataCurta = (d: string) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" });
@@ -98,7 +99,7 @@ function comLinkInterno(html: string, r: PostResumo | undefined) {
   if (!r || !html) return html;
   const re = /<\/p>/gi;
   let pos = -1;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const m = re.exec(html);
     if (!m) return html;
     pos = m.index + m[0].length;
@@ -119,8 +120,8 @@ export async function PaginaMateria({ post: p, previa = false }: { post: Post; /
   const noTexto = rel.length >= 4 ? rel[0] : undefined;
   const relacionados = noTexto ? rel.slice(1, 4) : rel.slice(0, 3);
 
-  const [parte1, parte2Bruta] = dividirParaAnuncio(imagensResponsivas(imagensPreguicosas(p.conteudo)));
-  const parte2 = comLinkInterno(parte2Bruta, noTexto);
+  // "Leia também" entra depois do 5º parágrafo; depois o texto é dividido nos pontos dos anúncios In-article.
+  const { partes, anuncios } = dividirParaAnuncios(comLinkInterno(imagensResponsivas(imagensPreguicosas(p.conteudo)), noTexto));
   const autor = p.autor || REDACAO;
   const fotoAutor = config.fotosRedatores?.[chaveRedator(autor)];
 
@@ -170,13 +171,12 @@ export async function PaginaMateria({ post: p, previa = false }: { post: Post; /
           <Capa src={p.capaUrl} alt={p.capaAlt || p.titulo} categoria={cat} prioridade tamanhos="(max-width: 820px) 100vw, 820px" />
         </figure>
       )}
-      <div className="prose" dangerouslySetInnerHTML={{ __html: parte1 }} />
-      {parte2 && (
-        <>
-          {!previa && <Anuncio posicao="meio_artigo" />}
-          <div className="prose" dangerouslySetInnerHTML={{ __html: parte2 }} />
-        </>
-      )}
+      {partes.map((parte, i) => (
+        <Fragment key={i}>
+          {i > 0 && !previa && <Anuncio posicao={anuncios[i - 1]!} />}
+          <div className="prose" dangerouslySetInnerHTML={{ __html: parte }} />
+        </Fragment>
+      ))}
       {p.tags.length > 0 && (
         <div className="tags">
           {p.tags.map((t) => (
@@ -195,13 +195,13 @@ export async function PaginaMateria({ post: p, previa = false }: { post: Post; /
       >
         Compartilhar no WhatsApp
       </a>
-      {!previa && <Anuncio posicao="fim_artigo" />}
       {relacionados.length > 0 && (
         <section>
           <CabecalhoSecao titulo="Leia também" />
           <ListaPosts posts={relacionados} cats={cats} />
         </section>
       )}
+      {!previa && !ehPagina && <Anuncio posicao="multiplex" />}
     </article>
   );
 }

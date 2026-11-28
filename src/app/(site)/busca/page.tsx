@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { banco, categorias } from "@/lib/dados";
+import { Anuncio } from "@/components/Anuncio";
 import { ListaPosts, Vazio } from "@/components/CartoesPost";
 
 export const metadata: Metadata = { title: "Buscar", robots: { index: false } };
@@ -33,7 +34,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<{ 
           <div className="hint" style={{ marginBottom: 10 }}>
             {resultados.length} resultado{resultados.length > 1 ? "s" : ""}
           </div>
-          <ListaPosts posts={resultados} cats={new Map(cats.map((c) => [c.id, c]))} />
+          <ListaPosts posts={resultados} cats={new Map(cats.map((c) => [c.id, c]))} anuncio={<Anuncio posicao="feed" />} />
         </div>
       ) : (
         <Vazio titulo={`Nada encontrado para “${q}”`} texto="Tente outro termo, como “celular” ou “games”." icone="search" />
