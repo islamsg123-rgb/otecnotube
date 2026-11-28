@@ -157,20 +157,17 @@ export default async function VisaoGeral() {
             <div className="adm-cartao">
               <small>Este mês</small>
               <strong>{dinheiro(ganhos.mes.ganhos, ganhos.moeda)}</strong>
-            </div>
-            <div className="adm-cartao">
-              <small>Previsão do mês</small>
-              <strong>{dinheiro(ganhos.previsaoMes, ganhos.moeda)}</strong>
-            </div>
-            <div className="adm-cartao">
-              <small>RPM</small>
-              <strong>{dinheiro(ganhos.rpm, ganhos.moeda)}</strong>
-              <small className="adm-var">a cada mil visualizações</small>
+              <small className="adm-var">previsão no ritmo atual: {dinheiro(ganhos.previsaoMes, ganhos.moeda)}</small>
             </div>
             <div className="adm-cartao">
               <small>CPC</small>
               <strong>{dinheiro(ganhos.cpc, ganhos.moeda)}</strong>
               <small className="adm-var">por clique · hoje: {dinheiro(ganhos.cpcHoje, ganhos.moeda)}</small>
+            </div>
+            <div className="adm-cartao">
+              <small>RPM</small>
+              <strong>{dinheiro(ganhos.rpm, ganhos.moeda)}</strong>
+              <small className="adm-var">a cada mil visualizações</small>
             </div>
           </div>
           <Grafico verde altura={150} pontos={ganhos.serie.map((d) => ({ dia: d.dia, valor: d.ganhos, titulo: `${rotuloDia(d.dia)}: ${dinheiro(d.ganhos, ganhos.moeda)}` }))} />
