@@ -51,6 +51,15 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         </fieldset>
 
         <fieldset>
+          <legend>Google Analytics</legend>
+          <label>
+            Tag do Google (GT-… ou G-…)
+            <input name="googleTag" defaultValue={c.googleTag} placeholder="G-XXXXXXXXXX" />
+          </label>
+          <p className="adm-dica">É a mesma tag que o WordPress usava, então as estatísticas do Google Analytics continuam no mesmo lugar. Deixe vazio para desligar.</p>
+        </fieldset>
+
+        <fieldset>
           <legend>Google AdSense</legend>
           <label>
             Código do editor (ca-pub-…)

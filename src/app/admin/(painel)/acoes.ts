@@ -297,6 +297,7 @@ export async function salvarConfiguracoes(f: FormData) {
     adsenseSlots: Object.fromEntries(POSICOES_ANUNCIO.map((p) => [p, txt(f, `slot_${p}`).replace(/\D/g, "")])),
     adsTxtExtra: String(f.get("adsTxtExtra") ?? "").slice(0, 5000),
     youtubeCanalId: txt(f, "youtubeCanalId"),
+    googleTag: txt(f, "googleTag").replace(/[^\w-]/g, "").toUpperCase().slice(0, 30),
     instagramVideos: limparLinksInstagram(String(f.get("instagramVideos") ?? "")),
     instagramUsuario: txt(f, "instagramUsuario").replace(/^@/, "").replace(/[^\w.]/g, "").slice(0, 30),
     instagramLegendas: {},

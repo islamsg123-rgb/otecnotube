@@ -13,6 +13,14 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
 
   return (
     <>
+      {config.googleTag && (
+        // Só conta visitas no domínio de verdade (o site de teste não entra no Google Analytics).
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(/(^|\\.)otecnotube\\.com$/.test(location.hostname)){var s=document.createElement("script");s.async=1;s.src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(config.googleTag)}";document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",${JSON.stringify(config.googleTag)});}`,
+          }}
+        />
+      )}
       {config.adsenseCliente && (
         <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${config.adsenseCliente}`} crossOrigin="anonymous" />
       )}

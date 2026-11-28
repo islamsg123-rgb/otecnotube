@@ -82,6 +82,8 @@ export interface Configuracoes {
   mostrarTicker: boolean;
   /** Foto de cada redator, pela chave do nome (minúsculo, sem espaços nas pontas). */
   fotosRedatores: Record<string, string>;
+  /** Tag do Google (Analytics), a mesma que o WordPress usava pelo Site Kit. Ex.: GT-XXXX ou G-XXXX. */
+  googleTag: string;
 }
 
 /** Chave usada para achar a foto do redator pelo nome. */
@@ -111,6 +113,8 @@ export const CONFIG_PADRAO: Configuracoes = {
   ordemEmAlta: [],
   mostrarTicker: true,
   fotosRedatores: {},
+  // Tag do Google que o WordPress (Site Kit) usava; mantém o mesmo Google Analytics.
+  googleTag: "GT-5R4ND6Q",
 };
 
 export interface Estatisticas {
