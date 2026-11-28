@@ -48,7 +48,7 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
         <div className="col">
           <section>
             <CabecalhoSecao titulo={`Últimas notícias · página ${pagina}`} h1 />
-            {posts.length ? <ListaPosts posts={posts} cats={cats} /> : <Vazio titulo="Nada por aqui" texto="Essa página não tem matérias." />}
+            {posts.length ? <ListaPosts posts={posts} cats={cats} anuncio={<Anuncio posicao="feed" />} /> : <Vazio titulo="Nada por aqui" texto="Essa página não tem matérias." />}
             <Paginacao pagina={pagina} total={Math.max(0, total - 6)} base="/" />
           </section>
         </div>
@@ -85,7 +85,7 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
         <Anuncio posicao="topo_lista" />
         <section>
           <CabecalhoSecao titulo="Últimas notícias" />
-          <ListaPosts posts={lista} cats={cats} />
+          <ListaPosts posts={lista} cats={cats} anuncio={<Anuncio posicao="feed" />} />
           <Paginacao pagina={1} total={Math.max(0, recentes.total - 6)} base="/" />
         </section>
         {videos.length > 0 && (

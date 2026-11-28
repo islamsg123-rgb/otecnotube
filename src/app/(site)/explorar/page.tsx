@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { banco, categorias, categoriasVisiveis, configuracoes } from "@/lib/dados";
 import { Capa } from "@/components/Capa";
+import { Anuncio } from "@/components/Anuncio";
 import { CabecalhoSecao, ListaPosts } from "@/components/CartoesPost";
 
 export const revalidate = 300;
@@ -29,7 +30,7 @@ export default async function Explorar() {
       {recentes.posts.length > 0 && (
         <section>
           <CabecalhoSecao titulo="Para ler com calma" />
-          <ListaPosts posts={recentes.posts} cats={new Map(cats.map((c) => [c.id, c]))} />
+          <ListaPosts posts={recentes.posts} cats={new Map(cats.map((c) => [c.id, c]))} anuncio={<Anuncio posicao="feed" />} />
         </section>
       )}
     </div>

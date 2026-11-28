@@ -8,8 +8,11 @@ export const metadata: Metadata = { title: "Configurações" };
 
 const NOMES_POSICAO = {
   topo_lista: "Início, entre os destaques e a lista",
-  meio_artigo: "Meio da matéria (depois do 2º parágrafo)",
-  fim_artigo: "Fim da matéria (antes do “Leia também”)",
+  artigo_1: "Matéria: In-article depois do 2º parágrafo",
+  artigo_2: "Matéria: In-article no meio (textos longos)",
+  artigo_3: "Matéria: In-article perto do fim (textos médios e longos)",
+  multiplex: "Matéria: Multiplex no fim (depois do “Leia também”)",
+  feed: "Listas: In-feed a cada 5 matérias",
   lateral: "Lateral (computador) / entre blocos (celular)",
 } as const;
 
@@ -101,9 +104,13 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
               <input name={`slot_${p}`} defaultValue={c.adsenseSlots[p] ?? ""} placeholder="1234567890" inputMode="numeric" />
             </label>
           ))}
+          <label>
+            Chave de layout do In-feed (data-ad-layout-key)
+            <input name="adsenseFeedLayoutKey" defaultValue={c.adsenseFeedLayoutKey} placeholder="-fb+5w+4e-db+86" />
+          </label>
           <p className="adm-dica">
-            <b>Anúncios automáticos:</b> se ligar no AdSense, deixe o anúncio “âncora” no <b>topo</b> da tela (ou desligado). Embaixo ele ficaria em cima das abas do celular,
-            o que gera cliques sem querer e vai contra a política do Google.
+            <b>Anúncios automáticos:</b> o anúncio “âncora” fica na parte de <b>baixo</b> da tela. No celular, as abas do site sobem sozinhas e ficam logo acima dele,
+            para um não cobrir o outro.
           </p>
           <label>
             Linhas extras do ads.txt (outras redes de anúncio)

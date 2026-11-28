@@ -6,6 +6,7 @@ import { textoPuro } from "@/lib/formatar";
 import { SITE } from "@/lib/site";
 import { Inicio, Lateral, Paginacao, POR_PAGINA } from "@/components/Inicio";
 import { PaginaMateria } from "@/components/PaginaMateria";
+import { Anuncio } from "@/components/Anuncio";
 import { CabecalhoSecao, ListaPosts, Vazio } from "@/components/CartoesPost";
 
 // Cada página é gerada na primeira visita e guardada; o painel atualiza na hora quando a matéria é editada.
@@ -92,7 +93,7 @@ export default async function PaginaPorEndereco({ params }: Props) {
               <CabecalhoSecao titulo={titulo + (rota.pagina > 1 ? ` · página ${rota.pagina}` : "")} h1 />
               {rota.tipo === "categoria" && rota.categoria.descricao && <p className="sec-desc">{rota.categoria.descricao}</p>}
               {posts.length ? (
-                <ListaPosts posts={posts} cats={cats} mostrarFixados={rota.tipo === "categoria"} />
+                <ListaPosts posts={posts} cats={cats} mostrarFixados={rota.tipo === "categoria"} anuncio={<Anuncio posicao="feed" />} />
               ) : (
                 <>
                   <Vazio titulo="Em breve" texto="As primeiras matérias desta editoria estão a caminho. Enquanto isso, veja as últimas do site." />
