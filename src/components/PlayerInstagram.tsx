@@ -82,10 +82,25 @@ function CartaoReel({ it, onAbrir }: { it: ItemReel; onAbrir: () => void }) {
 
 function Legenda({ texto }: { texto: string }) {
   const [aberta, setAberta] = useState(false);
+  const longa = texto.length > 45 || texto.includes("\n");
+  if (aberta)
+    return (
+      <div className="reel-legenda aberta">
+        <p>{texto}</p>
+        <button type="button" onClick={() => setAberta(false)}>
+          menos
+        </button>
+      </div>
+    );
   return (
-    <button type="button" className={`reel-legenda${aberta ? " aberta" : ""}`} onClick={() => setAberta(!aberta)} aria-expanded={aberta}>
-      {texto}
-    </button>
+    <div className="reel-legenda">
+      <p>{texto.split("\n")[0]}</p>
+      {longa && (
+        <button type="button" onClick={() => setAberta(true)}>
+          mais
+        </button>
+      )}
+    </div>
   );
 }
 
