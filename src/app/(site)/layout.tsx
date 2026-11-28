@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { banco, bancoEmDemonstracao, categorias, configuracoes } from "@/lib/dados";
+import { banco, bancoEmDemonstracao, categoriasVisiveis, configuracoes } from "@/lib/dados";
 import { SITE } from "@/lib/site";
 import { Logo } from "@/components/Logo";
 import { Icone } from "@/components/Icones";
@@ -9,7 +9,7 @@ import { Rastreador } from "@/components/Rastreador";
 import { AvisoEquipe } from "@/components/AvisoEquipe";
 
 export default async function LayoutSite({ children }: { children: React.ReactNode }) {
-  const [cats, config, ultimas] = await Promise.all([categorias(), configuracoes(), banco.listarPublicados({ limite: 5 })]);
+  const [cats, config, ultimas] = await Promise.all([categoriasVisiveis(), configuracoes(), banco.listarPublicados({ limite: 5 })]);
   const base = `/${config.baseCategoria}/`;
 
   return (

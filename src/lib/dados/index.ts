@@ -18,6 +18,10 @@ export const configuracoes = cache(async (): Promise<Configuracoes> => {
 
 export const categorias = cache(() => banco.listarCategorias());
 
+/** Editorias que aparecem no menu e no Explorar: as que têm matéria e as criadas no painel (novas, ainda vazias).
+ * As vazias que vieram do WordPress ficam escondidas. */
+export const categoriasVisiveis = cache(async () => (await categorias()).filter((c) => c.total > 0 || c.wpId === null || bancoEmDemonstracao));
+
 export async function categoriaPorId(id: number | null) {
   if (!id) return null;
   return (await categorias()).find((c) => c.id === id) ?? null;

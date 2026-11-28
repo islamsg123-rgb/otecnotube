@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { banco, categorias, configuracoes } from "@/lib/dados";
+import { banco, categorias, categoriasVisiveis, configuracoes } from "@/lib/dados";
 import { Capa } from "@/components/Capa";
 import { CabecalhoSecao, ListaPosts } from "@/components/CartoesPost";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Explorar editorias", alternates: { c
 
 export default async function Explorar() {
   const [cats, config, recentes] = await Promise.all([categorias(), configuracoes(), banco.listarPublicados({ limite: 8, deslocamento: 6 })]);
-  const visiveis = cats;
+  const visiveis = await categoriasVisiveis();
   return (
     <div className="col">
       <section>
