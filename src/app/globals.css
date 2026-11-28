@@ -672,3 +672,12 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 .faixa-previa { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-size: 14px; }
 .faixa-previa a { color: inherit; font-weight: 700; }
 .adm-menu .adm-ver-site { color: inherit; }
+
+/* Apps */
+.apps-grade { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .apps-grade { grid-template-columns: repeat(2, 1fr); } }
+.app-cartao { display: flex; gap: 14px; align-items: center; transition: border-color 0.15s; }
+.app-cartao:hover { border-color: var(--accent); }
+.app-icone { width: 52px; height: 52px; border-radius: 14px; background: var(--accent-soft); display: grid; place-items: center; font-size: 26px; flex: none; }
+.app-cartao b { display: block; font-size: 16px; }
+.app-cartao small { display: block; color: var(--muted); margin-top: 2px; font-size: 13.5px; }
