@@ -8,7 +8,7 @@ import type { NovoPost } from "@/lib/dados/banco";
 import { deCampoData } from "@/lib/datas-form";
 import { limparHtml } from "@/lib/html";
 import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
-import { POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
+import { chaveRedator, POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
 import { importarWxr, type ResultadoImportacao } from "@/lib/wordpress/importar";
 import { criarCopiadorDeImagens } from "@/lib/wordpress/imagens";
 import { lerLinkInstagram, limparLinksInstagram } from "@/lib/instagram";
@@ -315,6 +315,28 @@ export async function salvarConfiguracoes(f: FormData) {
   atualizarSite();
   revalidatePath("/ads.txt");
   redirect("/admin/configuracoes/?salvo=1");
+}
+
+/* ---------- Redatores ---------- */
+
+/** Salva foto e nome de um redator. Trocar o nome muda em todas as matérias dele. */
+export async function salvarRedator(f: FormData) {
+  await exigirAdmin();
+  const nome = txt(f, "nome");
+  const novoNome = txt(f, "novoNome").slice(0, 80) || nome;
+  if (!nome) redirect("/admin/redatores/");
+  const config = await configuracoes();
+  const fotos = { ...(config.fotosRedatores ?? {}) };
+  let foto = fotos[chaveRedator(nome)] ?? "";
+  const arq = f.get("foto");
+  if (arq instanceof File && arq.size > 0) foto = await guardarImagem(arq, "redatores", novoNome);
+  else if (f.get("removerFoto") === "on") foto = "";
+  delete fotos[chaveRedator(nome)];
+  if (foto) fotos[chaveRedator(novoNome)] = foto;
+  if (novoNome !== nome && f.get("padrao") !== "1") await banco.renomearRedator(nome, novoNome);
+  await banco.salvarConfiguracoes({ fotosRedatores: fotos });
+  atualizarSite();
+  redirect("/admin/redatores/?salvo=1");
 }
 
 /* ---------- Importação do WordPress ---------- */

@@ -8,6 +8,7 @@ const ITENS = [
   { href: "/admin/posts/novo/", nome: "+ Nova matéria" },
   { href: "/admin/inicio/", nome: "Página inicial" },
   { href: "/admin/categorias/", nome: "Editorias" },
+  { href: "/admin/redatores/", nome: "Redatores" },
   { href: "/admin/estatisticas/", nome: "Estatísticas" },
   { href: "/admin/redirecionamentos/", nome: "Redirecionamentos" },
   { href: "/admin/newsletter/", nome: "Newsletter" },

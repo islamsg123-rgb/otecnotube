@@ -277,6 +277,21 @@ export const bancoSupabase: Banco = {
     const r = ok(await db().from("configuracoes").select("chave, valor")) as Linha[];
     return Object.fromEntries(r.map((l) => [l.chave, l.valor])) as Partial<Configuracoes>;
   },
+  async listarRedatores() {
+    const conta = new Map<string, number>();
+    for (let ini = 0; ; ini += 1000) {
+      const r = (ok(await db().from("posts").select("autor").neq("status", "lixeira").range(ini, ini + 999)) ?? []) as Linha[];
+      for (const l of r) {
+        const nome = String(l.autor ?? "").trim();
+        if (nome) conta.set(nome, (conta.get(nome) ?? 0) + 1);
+      }
+      if (r.length < 1000) break;
+    }
+    return [...conta].map(([nome, total]) => ({ nome, total })).sort((a, b) => b.total - a.total);
+  },
+  async renomearRedator(de, para) {
+    ok(await db().from("posts").update({ autor: para || null }).eq("autor", de));
+  },
   async salvarConfiguracoes(c) {
     const linhas = Object.entries(c).map(([chave, valor]) => ({ chave, valor }));
     if (linhas.length) ok(await db().from("configuracoes").upsert(linhas, { onConflict: "chave" }));

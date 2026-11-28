@@ -63,6 +63,10 @@ export interface Banco {
 
   lerConfiguracoes(): Promise<Partial<Configuracoes>>;
   salvarConfiguracoes(c: Partial<Configuracoes>): Promise<void>;
+  /** Nomes de redator usados nas matérias, com quantas matérias cada um tem. */
+  listarRedatores(): Promise<{ nome: string; total: number }[]>;
+  /** Troca o nome do redator em todas as matérias dele. */
+  renomearRedator(de: string, para: string): Promise<void>;
 
   assinarNewsletter(email: string): Promise<void>;
   listarNewsletter(): Promise<{ email: string; criadoEm: string }[]>;

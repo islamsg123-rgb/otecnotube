@@ -111,6 +111,9 @@ export function FormPost({ post, categorias, estrutura }: { post: Post | null; c
           <label>
             Autor
             <input name="autor" defaultValue={post?.autor ?? ""} placeholder="Redação O Tecnotube" />
+            <small>
+              A foto do redator fica em <a href="/admin/redatores/" className="adm-link">Redatores</a>.
+            </small>
           </label>
         </fieldset>
 

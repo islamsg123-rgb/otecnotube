@@ -208,6 +208,17 @@ export const bancoMemoria: Banco = {
   async lerConfiguracoes() {
     return mem.config;
   },
+  async listarRedatores() {
+    const conta = new Map<string, number>();
+    for (const p of mem.posts.values()) {
+      const nome = (p.autor ?? "").trim();
+      if (nome && p.status !== "lixeira") conta.set(nome, (conta.get(nome) ?? 0) + 1);
+    }
+    return [...conta].map(([nome, total]) => ({ nome, total })).sort((a, b) => b.total - a.total);
+  },
+  async renomearRedator(de, para) {
+    for (const p of mem.posts.values()) if (p.autor === de) p.autor = para || null;
+  },
   async salvarConfiguracoes(c) {
     Object.assign(mem.config, c);
   },

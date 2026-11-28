@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Categoria, Post } from "@/lib/tipos";
+import { chaveRedator, type Categoria, type Post } from "@/lib/tipos";
 import { banco, categorias, configuracoes } from "@/lib/dados";
 import { dataHora, tempoLeitura, tempoRelativo } from "@/lib/formatar";
 import { dividirParaAnuncio, imagensPreguicosas } from "@/lib/html";
@@ -62,6 +62,7 @@ export async function PaginaMateria({ post: p }: { post: Post }) {
 
   const [parte1, parte2] = dividirParaAnuncio(imagensPreguicosas(p.conteudo));
   const autor = p.autor || `Redação ${SITE.nome}`;
+  const fotoAutor = config.fotosRedatores?.[chaveRedator(autor)];
 
   return (
     <article className="article">
@@ -81,7 +82,7 @@ export async function PaginaMateria({ post: p }: { post: Post }) {
       <h1>{p.titulo}</h1>
       {p.resumo && <p className="lead">{p.resumo}</p>}
       <div className="byline">
-        <span className="avatar">{iniciais(autor)}</span>
+        <span className="avatar">{fotoAutor ? <img src={fotoAutor} alt="" width={38} height={38} /> : iniciais(autor)}</span>
         <div className="who">
           <b>{autor}</b>
           <span className="meta">

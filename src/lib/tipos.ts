@@ -80,7 +80,12 @@ export interface Configuracoes {
   /** Ordem das matérias marcadas "em alta" (ids). */
   ordemEmAlta: number[];
   mostrarTicker: boolean;
+  /** Foto de cada redator, pela chave do nome (minúsculo, sem espaços nas pontas). */
+  fotosRedatores: Record<string, string>;
 }
+
+/** Chave usada para achar a foto do redator pelo nome. */
+export const chaveRedator = (nome: string) => nome.trim().toLowerCase();
 
 export const POSICOES_ANUNCIO = ["topo_lista", "meio_artigo", "fim_artigo", "lateral"] as const;
 export type PosicaoAnuncio = (typeof POSICOES_ANUNCIO)[number];
@@ -105,6 +110,7 @@ export const CONFIG_PADRAO: Configuracoes = {
   ordemDestaques: [],
   ordemEmAlta: [],
   mostrarTicker: true,
+  fotosRedatores: {},
 };
 
 export interface Estatisticas {
