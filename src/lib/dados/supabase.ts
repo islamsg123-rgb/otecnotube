@@ -323,6 +323,7 @@ export const bancoSupabase: Banco = {
 
   async enviarImagem(caminho, arquivo, tipo) {
     ok(await db().storage.from("imagens").upload(caminho, arquivo, { contentType: tipo, upsert: true, cacheControl: "31536000" }));
-    return db().storage.from("imagens").getPublicUrl(caminho).data.publicUrl;
+    // Endereço do próprio site (rota /midia/), que guarda a imagem na CDN da Vercel.
+    return "/midia/" + caminho.split("/").map(encodeURIComponent).join("/");
   },
 };

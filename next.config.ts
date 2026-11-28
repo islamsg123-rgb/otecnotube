@@ -1,13 +1,5 @@
 import type { NextConfig } from "next";
 
-const supabase = (() => {
-  try {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
-  } catch {
-    return "";
-  }
-})();
-
 const nextConfig: NextConfig = {
   // O WordPress usa barra no fim dos endereços (/minha-materia/). Mantemos igual para não perder posição no Google.
   trailingSlash: true,
@@ -23,29 +15,10 @@ const nextConfig: NextConfig = {
         // Busca do WordPress: /?s=termo
         { source: "/", has: [{ type: "query", key: "s", value: "(?<termo>.*)" }], destination: "/busca/?q=:termo" },
       ],
-      afterFiles: supabase
-        ? [
-            // Imagens antigas do WordPress continuam no mesmo endereço (importante para o Google Imagens).
-            { source: "/wp-content/uploads/:caminho*", destination: `${supabase}/storage/v1/object/public/imagens/wp-content/uploads/:caminho*` },
-          ]
-        : [],
+      // Imagens antigas (/wp-content/uploads/...) e novas (/midia/...) saem do Supabase por rotas próprias com cache na CDN.
+      afterFiles: [],
       fallback: [],
     };
-  },
-
-  async headers() {
-    return [
-      // Guarda as imagens na rede da Vercel (CDN). Sem isso, cada visita buscaria a imagem no Supabase
-      // e o limite de tráfego do plano grátis acabaria em poucos dias.
-      {
-        source: "/wp-content/uploads/:caminho*",
-        headers: [
-          { key: "x-vercel-enable-rewrite-caching", value: "1" },
-          { key: "Vercel-CDN-Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-        ],
-      },
-    ];
   },
 
   async redirects() {
