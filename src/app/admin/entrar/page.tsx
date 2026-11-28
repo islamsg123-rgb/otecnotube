@@ -9,7 +9,7 @@ export default function Entrar() {
     <main className="adm-login">
       <div className="adm-card">
         <h1>Painel O Tecnotube</h1>
-        <p>Digite seu e-mail. Vamos mandar um link para você entrar, sem senha.</p>
+        <p>Entre com seu e-mail e senha.</p>
         <FormEntrar demo={loginEmDemonstracao ? EMAIL_ADMIN_DEMO : null} />
       </div>
     </main>

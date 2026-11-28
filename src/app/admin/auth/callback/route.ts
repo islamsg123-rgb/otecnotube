@@ -7,7 +7,10 @@ export async function GET(req: Request) {
   const code = url.searchParams.get("code");
   if (code) {
     const { error } = await (await supabaseDoServidor()).auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL("/admin/", url.origin));
+    const proximo = url.searchParams.get("proximo") ?? "";
+    // Só volta para páginas do próprio painel.
+    const destino = /^\/admin\/[\w\-/]*$/.test(proximo) ? proximo : "/admin/";
+    if (!error) return NextResponse.redirect(new URL(destino, url.origin));
   }
   return NextResponse.redirect(new URL("/admin/entrar/?erro=link", url.origin));
 }

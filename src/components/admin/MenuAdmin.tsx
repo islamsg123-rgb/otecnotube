@@ -14,6 +14,7 @@ const IC: Record<string, string> = {
   redirecionamentos: '<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>',
   newsletter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   importar: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  senha: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
   configuracoes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-2.9-1.2l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00-1.2-2.9H3a2 2 0 110-4h.1a1.7 1.7 0 001.2-2.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 002.9-1.2V3a2 2 0 114 0v.1a1.7 1.7 0 002.9 1.2l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 001.2 2.9H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
 };
 
@@ -36,6 +37,7 @@ const GRUPOS = [
     titulo: "Ajustes",
     itens: [
       { href: "/admin/configuracoes/", nome: "Configurações", icone: "configuracoes" },
+      { href: "/admin/senha/", nome: "Minha senha", icone: "senha" },
       { href: "/admin/redirecionamentos/", nome: "Redirecionamentos", icone: "redirecionamentos" },
       { href: "/admin/newsletter/", nome: "Newsletter", icone: "newsletter" },
       { href: "/admin/importar/", nome: "Importar do WordPress", icone: "importar" },
