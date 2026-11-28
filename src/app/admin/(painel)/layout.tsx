@@ -5,6 +5,7 @@ import { bancoEmDemonstracao } from "@/lib/dados";
 import { MenuAdmin } from "@/components/admin/MenuAdmin";
 import { IconeMarca } from "@/components/Logo";
 import { sair } from "../entrar/acoes";
+import { MarcaEquipe } from "@/components/admin/MarcaEquipe";
 
 export const metadata: Metadata = { title: { default: "Painel", template: "%s | Painel O Tecnotube" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export default async function LayoutPainel({ children }: { children: React.React
   const email = await exigirAdmin();
   return (
     <div className="adm">
+      <MarcaEquipe />
       <aside className="adm-lado">
         <Link href="/admin/" className="adm-marca">
           <IconeMarca />

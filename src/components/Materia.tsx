@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icone } from "./Icones";
 import { alternarSalvo, avisar, lerSalvos } from "./salvos";
+import { enviar, naoContar, quandoVisivel } from "@/lib/visita-cliente";
 
 /** Botões da matéria: tamanho da letra, salvar e compartilhar. */
 export function AcoesMateria({ id, titulo }: { id: number; titulo: string }) {
@@ -80,10 +81,9 @@ export function LeituraMateria({ id }: { id: number }) {
     addEventListener("scroll", rolar, { passive: true });
     const chave = `tt_v_${id}`;
     try {
-      if (!sessionStorage.getItem(chave)) {
+      if (!naoContar() && !sessionStorage.getItem(chave)) {
         sessionStorage.setItem(chave, "1");
-        navigator.sendBeacon?.("/api/visualizacao/", JSON.stringify({ id })) ||
-          fetch("/api/visualizacao/", { method: "POST", body: JSON.stringify({ id }), keepalive: true });
+        quandoVisivel(() => enviar("/api/visualizacao/", { id }));
       }
     } catch {}
     return () => removeEventListener("scroll", rolar);

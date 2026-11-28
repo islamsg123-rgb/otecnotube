@@ -117,6 +117,11 @@ export const CONFIG_PADRAO: Configuracoes = {
   googleTag: "GT-5R4ND6Q",
 };
 
+export interface OnlineAgora {
+  total: number;
+  paginas: { caminho: string; pessoas: number }[];
+}
+
 export interface Estatisticas {
   total: { visitantes: number; visualizacoes: number };
   anterior: { visitantes: number; visualizacoes: number };

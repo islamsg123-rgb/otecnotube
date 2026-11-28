@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { banco } from "@/lib/dados";
+import { lerOnline } from "./acoes";
+import { OnlineAgora } from "./OnlineAgora";
 
 export const metadata: Metadata = { title: "Estatísticas" };
 
@@ -51,7 +53,7 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
   const sp = await searchParams;
   const dias = PERIODOS.includes(Number(sp.dias)) ? Number(sp.dias) : 28;
   const e = await banco.estatisticas(dias);
-  const titulos = await banco.titulosPorCaminhos(e.paginas.map((p) => p.caminho));
+  const [titulos, online] = await Promise.all([banco.titulosPorCaminhos(e.paginas.map((p) => p.caminho)), lerOnline()]);
 
   // Preenche os dias sem visita com zero, para o gráfico não ter buracos.
   const porDia = new Map(e.porDia.map((d) => [d.dia.slice(0, 10), d]));
@@ -78,10 +80,32 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
           ))}
         </nav>
       </div>
-      <p className="adm-dica">
-        Contagem própria do site novo, sem guardar dados pessoais. Ela começa do zero a partir de agora (os números antigos do WordPress ficam no Google Analytics). Visitante = pessoa
-        (aparelho) diferente em cada dia; visualização = cada página aberta.
-      </p>
+      <OnlineAgora inicial={online} />
+
+      <details className="adm-cartao adm-como">
+        <summary>Como estes números são contados</summary>
+        <ul>
+          <li>
+            <b>Visualização</b>: cada página aberta por uma pessoa. Abrir a mesma página de novo, ou voltar para a página inicial, conta outra visualização (o Google Analytics
+            conta do mesmo jeito).
+          </li>
+          <li>
+            <b>Visitante</b>: cada aparelho diferente em cada dia. Quem volta no mesmo dia não conta de novo. Na tabela de páginas, <b>Pessoas</b> é quantos aparelhos diferentes
+            abriram aquela página no dia.
+          </li>
+          <li>
+            <b>Online agora</b>: aparelhos com o site aberto e à vista nos últimos 3 minutos (o site avisa a cada minuto).
+          </li>
+          <li>
+            <b>Fica de fora</b>: robôs do Google e de outros buscadores, ferramentas de teste, páginas que o navegador pré-carrega sem a pessoa abrir, o endereço de teste da
+            Vercel e quem já abriu este painel no aparelho (você e a equipe).
+          </li>
+          <li>
+            A contagem é do próprio site e não guarda IP nem nada pessoal. Começou em 28/11/2026. Antes dessa data, os números estão no Google Analytics, que pode dar valores um
+            pouco diferentes (ele também perde quem usa bloqueador de anúncios).
+          </li>
+        </ul>
+      </details>
 
       <div className="adm-numeros">
         <div className="adm-cartao">
@@ -151,7 +175,7 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
                 <th>#</th>
                 <th>Página</th>
                 <th>Visualizações</th>
-                <th>Visitantes</th>
+                <th>Pessoas</th>
               </tr>
             </thead>
             <tbody>

@@ -1,4 +1,4 @@
-import type { Categoria, Configuracoes, Estatisticas, Post, PostResumo, Redirecionamento, StatusPost } from "../tipos";
+import type { Categoria, Configuracoes, Estatisticas, OnlineAgora, Post, PostResumo, Redirecionamento, StatusPost } from "../tipos";
 
 export interface FiltroLista {
   categoriaId?: number;
@@ -71,7 +71,9 @@ export interface Banco {
   assinarNewsletter(email: string): Promise<void>;
   listarNewsletter(): Promise<{ email: string; criadoEm: string }[]>;
 
-  registrarAcesso(caminho: string, origem: string, dispositivo: string, novo: boolean): Promise<void>;
+  registrarAcesso(caminho: string, origem: string, dispositivo: string, novo: boolean, novoNaPagina: boolean): Promise<void>;
+  marcarOnline(sessao: string, caminho: string): Promise<void>;
+  onlineAgora(): Promise<OnlineAgora>;
   estatisticas(dias: number): Promise<Estatisticas>;
 
   enviarImagem(caminho: string, arquivo: Blob, tipo: string): Promise<string>;

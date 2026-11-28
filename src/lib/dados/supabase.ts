@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Banco } from "./banco";
-import type { Categoria, Configuracoes, Estatisticas, Post, PostResumo } from "../tipos";
+import type { Categoria, Configuracoes, Estatisticas, OnlineAgora, Post, PostResumo } from "../tipos";
 import { urlSupabase } from "../supabase-url";
 
 let cliente: SupabaseClient | null = null;
@@ -305,8 +305,15 @@ export const bancoSupabase: Banco = {
     return r.map((l) => ({ email: l.email, criadoEm: l.criado_em }));
   },
 
-  async registrarAcesso(caminho, origem, dispositivo, novo) {
-    ok(await db().rpc("registrar_acesso", { p_caminho: caminho, p_origem: origem, p_dispositivo: dispositivo, p_novo: novo }));
+  async registrarAcesso(caminho, origem, dispositivo, novo, novoNaPagina) {
+    ok(await db().rpc("registrar_acesso", { p_caminho: caminho, p_origem: origem, p_dispositivo: dispositivo, p_novo: novo, p_novo_pagina: novoNaPagina }));
+  },
+  async marcarOnline(sessao, caminho) {
+    ok(await db().rpc("marcar_online", { p_sessao: sessao, p_caminho: caminho }));
+  },
+  async onlineAgora() {
+    const r = ok(await db().rpc("online_agora")) as OnlineAgora;
+    return { total: Number(r?.total ?? 0), paginas: (r?.paginas ?? []).map((p) => ({ caminho: p.caminho, pessoas: Number(p.pessoas) })) };
   },
   async estatisticas(dias) {
     const r = ok(await db().rpc("estatisticas", { p_dias: dias })) as Estatisticas;

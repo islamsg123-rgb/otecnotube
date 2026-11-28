@@ -1,5 +1,5 @@
 import type { Banco, NovoPost } from "./banco";
-import type { Categoria, Configuracoes, Estatisticas, Post, PostResumo, Redirecionamento } from "../tipos";
+import type { Categoria, Configuracoes, Estatisticas, OnlineAgora, Post, PostResumo, Redirecionamento } from "../tipos";
 import { CATEGORIAS_EXEMPLO, postsExemplo } from "./exemplo";
 
 /**
@@ -15,7 +15,8 @@ interface Memoria {
   newsletter: Map<string, string>;
   viewsDia: Map<string, number>; // "id|AAAA-MM-DD"
   imagens: Map<string, { dados: Buffer; tipo: string }>;
-  acessos: Map<string, { visualizacoes: number; visitantes: number }>; // "dia|caminho|origem|dispositivo"
+  acessos: Map<string, { visualizacoes: number; visitantes: number; pessoas: number }>; // "dia|caminho|origem|dispositivo"
+  online: Map<string, { caminho: string; em: number }>;
   statusAntes: Map<number, "rascunho" | "publicado">;
   proximoId: number;
 }
@@ -32,6 +33,7 @@ export const mem: Memoria = (g.__tecnotubeDemo ??= (() => {
     viewsDia: new Map(),
     imagens: new Map(),
     acessos: new Map(),
+    online: new Map(),
     statusAntes: new Map(),
     proximoId: 1000,
   };
@@ -230,24 +232,35 @@ export const bancoMemoria: Banco = {
     return [...mem.newsletter].map(([email, criadoEm]) => ({ email, criadoEm }));
   },
 
-  async registrarAcesso(caminho, origem, dispositivo, novo) {
+  async registrarAcesso(caminho, origem, dispositivo, novo, novoNaPagina) {
     const k = [hoje(), caminho, origem, dispositivo].join("|");
-    const a = mem.acessos.get(k) ?? { visualizacoes: 0, visitantes: 0 };
+    const a = mem.acessos.get(k) ?? { visualizacoes: 0, visitantes: 0, pessoas: 0 };
     a.visualizacoes++;
     if (novo) a.visitantes++;
+    if (novoNaPagina) a.pessoas++;
     mem.acessos.set(k, a);
+  },
+  async marcarOnline(sessao, caminho) {
+    mem.online.set(sessao, { caminho, em: Date.now() });
+  },
+  async onlineAgora(): Promise<OnlineAgora> {
+    const limite = Date.now() - 3 * 60_000;
+    const m = new Map<string, number>();
+    for (const o of mem.online.values()) if (o.em > limite) m.set(o.caminho, (m.get(o.caminho) ?? 0) + 1);
+    const paginas = [...m].map(([caminho, pessoas]) => ({ caminho, pessoas })).sort((a, b) => b.pessoas - a.pessoas);
+    return { total: paginas.reduce((a, p) => a + p.pessoas, 0), paginas };
   },
   async estatisticas(dias) {
     const desde = hoje(dias - 1);
     const antesDe = hoje(2 * dias - 1);
-    const soma = <K extends string>(chave: (p: string[]) => string, nome: K) => {
+    const soma = <K extends string>(chave: (p: string[]) => string, nome: K, porPessoas = false) => {
       const m = new Map<string, { visitantes: number; visualizacoes: number }>();
       for (const [k, v] of mem.acessos) {
         const p = k.split("|");
         if (p[0] < desde) continue;
         const c = chave(p);
         const a = m.get(c) ?? { visitantes: 0, visualizacoes: 0 };
-        a.visitantes += v.visitantes;
+        a.visitantes += porPessoas ? v.pessoas : v.visitantes;
         a.visualizacoes += v.visualizacoes;
         m.set(c, a);
       }
@@ -268,7 +281,7 @@ export const bancoMemoria: Banco = {
       total,
       anterior,
       porDia: soma((p) => p[0], "dia").sort((a, b) => a.dia.localeCompare(b.dia)),
-      paginas: soma((p) => p[1], "caminho").sort(porVis).slice(0, 50),
+      paginas: soma((p) => p[1], "caminho", true).sort(porVis).slice(0, 50),
       origens: soma((p) => p[2], "origem").sort((a, b) => b.visitantes - a.visitantes),
       dispositivos: soma((p) => p[3], "dispositivo").sort((a, b) => b.visitantes - a.visitantes),
     };

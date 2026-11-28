@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { enviar, naoContar, quandoVisivel } from "@/lib/visita-cliente";
 
 const BUSCADORES: [RegExp, string][] = [
   [/(^|\.)google\./, "Google"],
@@ -56,23 +57,68 @@ function dispositivo(): string {
   return "computador";
 }
 
+function hojeSP() {
+  return new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+}
+
 /** Primeira visita do dia neste aparelho = 1 visitante. */
 function visitanteNovoHoje(): boolean {
-  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   try {
-    if (localStorage.getItem("tt-visita") === hoje) return false;
-    localStorage.setItem("tt-visita", hoje);
+    if (localStorage.getItem("tt-visita") === hojeSP()) return false;
+    localStorage.setItem("tt-visita", hojeSP());
   } catch {}
   return true;
 }
 
+/** Primeira vez hoje que este aparelho abre esta página = 1 pessoa na página. */
+function novoNaPagina(caminho: string): boolean {
+  try {
+    const salvo = JSON.parse(localStorage.getItem("tt-paginas") ?? "{}") as { dia?: string; lista?: string[] };
+    const lista = salvo.dia === hojeSP() ? (salvo.lista ?? []) : [];
+    if (lista.includes(caminho)) return false;
+    localStorage.setItem("tt-paginas", JSON.stringify({ dia: hojeSP(), lista: [...lista, caminho].slice(-300) }));
+  } catch {}
+  return true;
+}
+
+/** Código aleatório do aparelho, só para o "Online agora" (não identifica a pessoa). */
+function sessao(): string {
+  try {
+    let id = localStorage.getItem("tt-id");
+    if (!id || !/^[a-z0-9]{8,40}$/i.test(id)) {
+      id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      localStorage.setItem("tt-id", id);
+    }
+    return id;
+  } catch {
+    return Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  }
+}
+
 export function Rastreador() {
   const caminho = usePathname();
+
+  // Uma visualização por página aberta.
   useEffect(() => {
-    if (!caminho || caminho.startsWith("/admin") || navigator.webdriver) return;
-    if (/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)) return;
-    const dados = JSON.stringify({ caminho, origem: origemDaVisita(), dispositivo: dispositivo(), novo: visitanteNovoHoje() });
-    if (!navigator.sendBeacon?.("/api/acesso/", dados)) fetch("/api/acesso/", { method: "POST", body: dados, keepalive: true }).catch(() => {});
+    if (!caminho || caminho.startsWith("/admin") || naoContar()) return;
+    quandoVisivel(() =>
+      enviar("/api/acesso/", { caminho, origem: origemDaVisita(), dispositivo: dispositivo(), novo: visitanteNovoHoje(), novoNaPagina: novoNaPagina(caminho), sessao: sessao() }),
+    );
   }, [caminho]);
+
+  // "Ainda estou aqui" a cada minuto enquanto a aba está aberta e à vista (para o Online agora).
+  useEffect(() => {
+    if (!caminho || caminho.startsWith("/admin") || naoContar()) return;
+    const avisar = () => {
+      if (document.visibilityState === "visible") enviar("/api/online/", { caminho, sessao: sessao() });
+    };
+    const t = setInterval(avisar, 60_000);
+    document.addEventListener("visibilitychange", avisar);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", avisar);
+    };
+  }, [caminho]);
+
   return null;
 }

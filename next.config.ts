@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
       { source: "/feed/atom/", destination: "/feed/", permanent: true },
       { source: "/comments/feed/", destination: "/feed/", permanent: true },
       // Páginas e arquivos do WordPress que não existem no site novo -> página inicial
+      // Endereço antigo do Blogger que ainda recebe visitas do Google
+      { source: "/2025/03/como-tirar-segunda-via-de-certidao.html", destination: "/2026/02/24/como-tirar-segunda-via-de-certidao-online/", permanent: true },
       { source: "/blog/", destination: "/", permanent: true },
       { source: "/news/", destination: "/", permanent: true },
       { source: "/author/:autor/", destination: "/", permanent: true },
