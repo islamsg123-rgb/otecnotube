@@ -133,6 +133,11 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
           <small className="adm-var">a cada mil visualizações</small>
         </div>
         <div className="adm-cartao">
+          <small>CPC do mês</small>
+          <strong>{dinheiro(r.cpc, r.moeda)}</strong>
+          <small className="adm-var">por clique · hoje: {dinheiro(r.cpcHoje, r.moeda)}</small>
+        </div>
+        <div className="adm-cartao">
           <small>Visualizações no mês</small>
           <strong>{n(r.mes.visualizacoes)}</strong>
           <small className="adm-var">contadas pelo AdSense</small>

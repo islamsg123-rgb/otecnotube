@@ -15,6 +15,9 @@ export interface ResumoGanhos {
   /** Quanto rende a cada mil visualizações de página (no mês). */
   rpm: number;
   ctr: number;
+  /** Ganho médio por clique (como o AdSense calcula: ganhos ÷ cliques). */
+  cpc: number;
+  cpcHoje: number;
   media7: number;
   serie: GanhoDia[]; // últimos 30 dias, com zeros nos dias sem dado
   temDados: boolean;
@@ -52,6 +55,8 @@ export function resumirGanhos(lista: GanhoDia[]): ResumoGanhos {
     mes,
     previsaoMes,
     rpm: mes.visualizacoes ? (mes.ganhos / mes.visualizacoes) * 1000 : 0,
+    cpc: mes.cliques ? mes.ganhos / mes.cliques : 0,
+    cpcHoje: hoje.cliques ? hoje.ganhos / hoje.cliques : 0,
     ctr: mes.visualizacoes ? (mes.cliques / mes.visualizacoes) * 100 : 0,
     media7,
     serie,
