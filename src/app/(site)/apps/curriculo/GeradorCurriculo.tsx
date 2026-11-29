@@ -20,6 +20,14 @@ import { Folha } from "./Folha";
 
 const CHAVE = "tt-curriculo-v1";
 const ETAPAS = ["Seus dados", "Experiência", "Estudos", "Vaga", "Melhorar com IA", "Modelo e PDF"];
+/** O gerador fica dividido em 3 páginas de verdade (troca com carregamento completo),
+ * para o Google poder mostrar o anúncio de tela cheia (vinheta) entre elas. */
+export const PARTES = [
+  { url: "/apps/curriculo/", etapas: [0, 1, 2] },
+  { url: "/apps/curriculo/ia/", etapas: [3, 4] },
+  { url: "/apps/curriculo/baixar/", etapas: [5] },
+];
+const parteDa = (etapa: number) => PARTES.findIndex((p) => p.etapas.includes(etapa));
 
 function ler(): Curriculo | null {
   try {
@@ -101,10 +109,11 @@ function Previa({ c }: { c: Curriculo }) {
   );
 }
 
-export function GeradorCurriculo({ anuncio }: { anuncio?: React.ReactNode }) {
+export function GeradorCurriculo({ anuncio, parte = 0 }: { anuncio?: React.ReactNode; parte?: number }) {
   const [c, setC] = useState<Curriculo>(CURRICULO_VAZIO);
   const [carregado, setCarregado] = useState(false);
-  const [etapa, setEtapa] = useState(0);
+  const [etapa, setEtapa] = useState(PARTES[parte].etapas[0]);
+  const [saindo, setSaindo] = useState(false);
   const [aviso, setAviso] = useState("");
   const [ia, setIa] = useState<{ carregando: boolean; erro?: string; sugeridas?: string[]; dicas?: string[]; demo?: boolean; restam?: number; antes?: Curriculo }>({ carregando: false });
   const [novaHabilidade, setNovaHabilidade] = useState("");
@@ -113,10 +122,15 @@ export function GeradorCurriculo({ anuncio }: { anuncio?: React.ReactNode }) {
 
   useEffect(() => {
     const salvo = ler();
+    // Entrou direto numa página do meio sem ter começado: volta para o começo.
+    if (parte > 0 && !salvo?.nome) {
+      window.location.replace(PARTES[0].url);
+      return;
+    }
     if (salvo) setC(salvo);
     try {
       const e = Number(localStorage.getItem(CHAVE + "-etapa"));
-      if (salvo && e > 0 && e < ETAPAS.length) setEtapa(e);
+      if (salvo && PARTES[parte].etapas.includes(e)) setEtapa(e);
     } catch {}
     setCarregado(true);
     setMontado(true);
@@ -139,10 +153,20 @@ export function GeradorCurriculo({ anuncio }: { anuncio?: React.ReactNode }) {
 
   const irPara = (n: number) => {
     setAviso("");
-    setEtapa(n);
     try {
       localStorage.setItem(CHAVE + "-etapa", String(n));
     } catch {}
+    const destino = parteDa(n);
+    if (destino !== parte) {
+      // Outra página: salva agora e carrega a página inteira (é aí que a vinheta pode aparecer).
+      try {
+        localStorage.setItem(CHAVE, JSON.stringify(c));
+      } catch {}
+      setSaindo(true);
+      window.location.href = PARTES[destino].url;
+      return;
+    }
+    setEtapa(n);
     requestAnimationFrame(() => topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   const proxima = () => {
@@ -217,7 +241,8 @@ export function GeradorCurriculo({ anuncio }: { anuncio?: React.ReactNode }) {
       localStorage.removeItem(CHAVE);
       localStorage.removeItem(CHAVE + "-etapa");
     } catch {}
-    irPara(0);
+    setCarregado(false); // não salva de novo o que acabou de ser apagado
+    window.location.href = PARTES[0].url;
   }
 
   const novaExp = (): Experiencia => ({ id: novoId(), cargo: "", empresa: "", inicio: "", fim: "", atual: false, descricao: "", topicos: [] });
@@ -577,7 +602,7 @@ export function GeradorCurriculo({ anuncio }: { anuncio?: React.ReactNode }) {
             <span />
           )}
           {etapa < ETAPAS.length - 1 && (
-            <button type="button" className="cvg-btn" onClick={proxima}>
+            <button type="button" className="cvg-btn" onClick={proxima} disabled={saindo}>
               {etapa === 4 && !c.resumo ? "Pular" : "Próximo"}
             </button>
           )}
