@@ -10,44 +10,59 @@ export const metadata: Metadata = {
 const APPS = [
   {
     href: "/apps/curriculo/",
-    capa: "/apps/curriculo-capa.jpg",
+    icone: "curriculo",
     nome: "Gerador de currículo com IA",
     texto: "Escreva do seu jeito e a IA deixa profissional. Escolha um dos 4 modelos e baixe o PDF grátis, sem cadastro.",
     selos: ["Com IA", "Grátis", "PDF"],
   },
 ];
 
+/** Desenho simples de cada app (sem foto), no lugar de capa. */
+function Icone({ tipo }: { tipo: string }) {
+  if (tipo === "curriculo")
+    return (
+      <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+        <rect x="9" y="5" width="30" height="38" rx="4" fill="#fff" />
+        <circle cx="18" cy="15" r="4" fill="currentColor" />
+        <rect x="25" y="12" width="9" height="2.6" rx="1.3" fill="currentColor" />
+        <rect x="25" y="16.5" width="6" height="2.2" rx="1.1" fill="currentColor" opacity=".5" />
+        <rect x="14" y="24" width="20" height="2.4" rx="1.2" fill="currentColor" opacity=".55" />
+        <rect x="14" y="29" width="20" height="2.4" rx="1.2" fill="currentColor" opacity=".55" />
+        <rect x="14" y="34" width="13" height="2.4" rx="1.2" fill="currentColor" opacity=".55" />
+      </svg>
+    );
+  return null;
+}
+
 export default function Apps() {
   return (
     <div className="col apps-pagina">
-      <header className="apps-hero">
-        <span className="apps-hero-selo">✨ Novo</span>
-        <h1>Apps do Tecnotube</h1>
-        <p>Ferramentas grátis que resolvem coisas do dia a dia, direto no navegador. Sem instalar nada e sem cadastro.</p>
+      <header className="apps-titulo">
+        <h1>Apps</h1>
+        <p>Ferramentas grátis para o dia a dia, direto no navegador. Sem instalar e sem cadastro.</p>
       </header>
 
       <section aria-label="Aplicativos" className="apps-grade">
-        {APPS.map((a, i) => (
-          <Link key={a.href} href={a.href} className={`app-cartao ${i === 0 ? "destaque" : ""}`}>
-            <span className="app-capa">
-              <img src={a.capa} alt="" width={1200} height={630} loading={i === 0 ? "eager" : "lazy"} />
+        {APPS.map((a) => (
+          <Link key={a.href} href={a.href} className="app-cartao">
+            <span className="app-icone">
+              <Icone tipo={a.icone} />
             </span>
             <span className="app-info">
+              <b>{a.nome}</b>
+              <span className="app-texto">{a.texto}</span>
               <span className="app-selos">
                 {a.selos.map((s) => (
                   <small key={s}>{s}</small>
                 ))}
               </span>
-              <b>{a.nome}</b>
-              <span className="app-texto">{a.texto}</span>
-              <span className="app-botao">Usar agora →</span>
             </span>
+            <span className="app-botao">Usar →</span>
           </Link>
         ))}
         <div className="app-embreve">
-          <span aria-hidden="true">🧰</span>
           <b>Mais apps chegando</b>
-          <small>Estamos preparando novas ferramentas úteis. Volte em breve.</small>
+          <small>Estamos preparando novas ferramentas úteis.</small>
         </div>
       </section>
     </div>
