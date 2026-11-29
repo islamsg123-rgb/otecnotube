@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { enviar, naoContar, quandoVisivel } from "@/lib/visita-cliente";
+import { contarEvento } from "@/lib/evento-cliente";
+import { TIPOS_EVENTO, type TipoEvento } from "@/lib/eventos";
 
 const BUSCADORES: [RegExp, string][] = [
   [/(^|\.)google\./, "Google"],
@@ -97,6 +99,17 @@ function sessao(): string {
 
 export function Rastreador() {
   const caminho = usePathname();
+
+  // Cliques em links marcados com data-evento (ex.: cursos da Tecpro, "Abrir no Instagram").
+  useEffect(() => {
+    const clique = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest?.("[data-evento]") as HTMLElement | null;
+      const tipo = el?.dataset.evento as TipoEvento | undefined;
+      if (el && tipo && (TIPOS_EVENTO as readonly string[]).includes(tipo)) contarEvento(tipo, el.dataset.alvo ?? "");
+    };
+    document.addEventListener("click", clique, true);
+    return () => document.removeEventListener("click", clique, true);
+  }, []);
 
   // Uma visualização por página aberta.
   useEffect(() => {

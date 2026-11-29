@@ -716,3 +716,25 @@ a.ver-mais { text-align: center; }
   .cursos-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
 }
 .adm-curso { border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Painel › Cliques e uso */
+.adm-cartao h3 { font-size: 15px; margin: 0 0 12px; }
+.uso-destaques .adm-cartao { color: #fff; border: 0; text-decoration: none; transition: transform 0.15s; }
+.uso-destaques .adm-cartao:hover { transform: translateY(-2px); }
+.uso-destaques .adm-cartao small, .uso-destaques .adm-var, .uso-destaques .adm-var.sobe, .uso-destaques .adm-var.desce { color: rgba(255, 255, 255, 0.88); }
+.uso-destaques strong { font-size: 38px; }
+.adm-cartao.uso-tecpro, .uso-bolinha.uso-tecpro { background: linear-gradient(135deg, #f97316, #c2410c); }
+.adm-cartao.uso-apps, .uso-bolinha.uso-apps { background: linear-gradient(135deg, #2f7dff, #0a3fb8); }
+.adm-cartao.uso-videos, .uso-bolinha.uso-videos { background: linear-gradient(135deg, #d946ef, #7e22ce); }
+.uso-secao { margin-top: 26px; scroll-margin-top: 16px; }
+.uso-titulo { display: flex; align-items: center; gap: 10px; font-size: 19px; margin: 0 0 12px; }
+.uso-bolinha { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.uso-funil { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.uso-funil .rot { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-bottom: 4px; }
+.uso-funil .rot b { font-family: var(--font-display); font-size: 18px; }
+.uso-funil .trilho { height: 12px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+.uso-funil .trilho span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2f7dff, #0a3fb8); }
+.uso-funil li:nth-child(2) .trilho span { background: linear-gradient(90deg, #22c55e, #15803d); }
+.uso-funil li:nth-child(3) .trilho span { background: linear-gradient(90deg, #f97316, #c2410c); }
+.adm-cartao-link { color: inherit; text-decoration: none; }
+.adm-cartao-link:hover { border-color: var(--accent); }

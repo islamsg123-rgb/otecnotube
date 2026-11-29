@@ -13,6 +13,7 @@ const IC: Record<string, string> = {
   editorias: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
   redatores: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   estatisticas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  uso: '<path d="M9 4v9.5M9 4a1.8 1.8 0 0 1 3.6 0v6l4.6.8c1 .2 1.7 1.1 1.6 2.1l-.6 4.6A2.5 2.5 0 0 1 15.7 20H11a3 3 0 0 1-2.4-1.2L5.3 14.4a1.6 1.6 0 0 1 2.4-2.1L9 13.5"/>',
   redirecionamentos: '<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>',
   newsletter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   importar: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
@@ -42,6 +43,7 @@ const GRUPOS = [
     itens: [
       { href: "/admin/ganhos/", nome: "Ganhos", icone: "ganhos" },
       { href: "/admin/estatisticas/", nome: "Estatísticas", icone: "estatisticas" },
+      { href: "/admin/uso/", nome: "Cliques e uso", icone: "uso" },
     ],
   },
   {

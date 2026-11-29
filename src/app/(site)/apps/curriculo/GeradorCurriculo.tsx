@@ -1,4 +1,5 @@
 "use client";
+import { contarEvento } from "@/lib/evento-cliente";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -134,6 +135,7 @@ export function GeradorCurriculo({ anuncio, parte = 0 }: { anuncio?: React.React
     } catch {}
     setCarregado(true);
     setMontado(true);
+    if (parte === 0) contarEvento("app", "curriculo:entrou");
   }, []);
   useEffect(() => {
     if (!carregado) return;
@@ -199,6 +201,7 @@ export function GeradorCurriculo({ anuncio, parte = 0 }: { anuncio?: React.React
       const j = (await r.json().catch(() => ({}))) as Partial<RespostaIA> & { erro?: string; demo?: boolean; restam?: number };
       if (!r.ok || !j.resumo) return setIa({ carregando: false, erro: j.erro || "A IA não respondeu. Tente de novo." });
       const antes = c;
+      contarEvento("app", "curriculo:ia");
       setC((v) => ({
         ...v,
         resumo: j.resumo!,
@@ -229,6 +232,7 @@ export function GeradorCurriculo({ anuncio, parte = 0 }: { anuncio?: React.React
   function baixar() {
     const antes = document.title;
     document.title = `Currículo - ${c.nome || "sem nome"}`;
+    contarEvento("app", "curriculo:baixou");
     window.print();
     setTimeout(() => (document.title = antes), 1000);
   }

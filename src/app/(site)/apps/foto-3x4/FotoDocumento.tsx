@@ -1,4 +1,5 @@
 "use client";
+import { contarEvento } from "@/lib/evento-cliente";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -59,6 +60,7 @@ const canvasParaBlob = (c: HTMLCanvasElement, tipo = "image/png", q?: number) =>
   new Promise<Blob>((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error("canvas"))), tipo, q));
 
 function baixar(c: HTMLCanvasElement, nome: string) {
+  contarEvento("app", "foto-3x4:baixou");
   c.toBlob(
     (b) => {
       if (!b) return;
@@ -116,6 +118,7 @@ function Escolher({ anuncio }: { anuncio?: React.ReactNode }) {
       if (e?.tipo) setTipo(e.tipo);
     });
     pegar<Blob>(CHAVES.original).then((b) => setTemAnterior(!!b));
+    contarEvento("app", "foto-3x4:entrou");
   }, []);
 
   async function escolheu(arquivo?: File) {
@@ -127,6 +130,7 @@ function Escolher({ anuncio }: { anuncio?: React.ReactNode }) {
       await apagar(CHAVES.semFundo);
       await guardar(CHAVES.original, foto);
       await guardar(CHAVES.estado, { ...ESTADO_INICIAL, tipo } satisfies Estado);
+      contarEvento("app", "foto-3x4:foto");
       ir(PARTES[1]);
     } catch {
       setOcupado(false);

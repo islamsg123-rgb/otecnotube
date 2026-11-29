@@ -18,6 +18,7 @@ interface Memoria {
   acessos: Map<string, { visualizacoes: number; visitantes: number; pessoas: number }>; // "dia|caminho|origem|dispositivo"
   online: Map<string, { caminho: string; em: number }>;
   tempo: Map<string, { leituras: number; segundos: number }>; // "dia|caminho"
+  eventos: Map<string, { cliques: number; pessoas: number }>; // "dia|tipo|alvo"
   integracoes: Map<string, Record<string, unknown>>;
   ganhos: Map<string, GanhoDia>;
   erros404: Map<string, Erro404>;
@@ -39,6 +40,7 @@ export const mem: Memoria = (g.__tecnotubeDemo ??= (() => {
     acessos: new Map(),
     online: new Map(),
     tempo: new Map(),
+    eventos: new Map(),
     // Só para testar as telas de Ganhos sem AdSense (variável TT_DEMO_GANHOS=1).
     integracoes: new Map(process.env.TT_DEMO_GANHOS === "1" ? [["adsense", { token: "demo", conta: "accounts/pub-demo", contaNome: "Demonstração", ultimaSync: new Date().toISOString() }]] : []),
     ganhos: new Map(
@@ -261,6 +263,24 @@ export const bancoMemoria: Banco = {
   },
   async marcarOnline(sessao, caminho) {
     mem.online.set(sessao, { caminho, em: Date.now() });
+  },
+  async registrarEvento(tipo, alvo, novo, novoTipo) {
+    for (const [a, n] of [[alvo, novo], ["", novoTipo]] as const) {
+      const k = [hoje(), tipo, a].join("|");
+      const e = (mem.eventos ??= new Map()).get(k) ?? { cliques: 0, pessoas: 0 };
+      e.cliques++;
+      if (n) e.pessoas++;
+      mem.eventos.set(k, e);
+    }
+  },
+  async eventos(dias) {
+    const desde = new Date(Date.now() - (dias - 1) * 864e5).toISOString().slice(0, 10);
+    return [...(mem.eventos ?? new Map())]
+      .map(([k, v]) => {
+        const [dia, tipo, ...resto] = k.split("|");
+        return { dia, tipo, alvo: resto.join("|"), ...v };
+      })
+      .filter((e) => e.dia >= desde);
   },
   async registrarTempo(caminho, segundos, nova) {
     const k = [hoje(), caminho].join("|");
