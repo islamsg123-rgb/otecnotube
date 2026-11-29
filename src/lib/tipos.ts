@@ -96,7 +96,26 @@ export interface Configuracoes {
   redesSociais: string[];
   /** Tag do Google (Analytics), a mesma que o WordPress usava pelo Site Kit. Ex.: GT-XXXX ou G-XXXX. */
   googleTag: string;
+  /** Mostrar a seção "Cursos gratuitos" (parceria Tecpro) no Explorar. */
+  mostrarCursos: boolean;
+  /** Cursos da Tecpro mostrados no Explorar (escolhidos no painel; nada é puxado da Tecpro na hora). */
+  cursos: CursoParceiro[];
+  /** Para onde vai o botão "Ver mais cursos". */
+  cursosLinkTodos: string;
 }
+
+/** Curso de parceiro mostrado no Explorar. Ao tocar, abre a página do curso no site do parceiro. */
+export interface CursoParceiro {
+  nome: string;
+  url: string;
+  /** Link da imagem (do site do parceiro ou enviada pelo painel). */
+  imagem: string;
+  /** Carga horária, ex.: "26h". */
+  horas: string;
+}
+
+const IMG_TECPRO = "https://curso.eadaulas.com/tecpromultiensino/metodo/imagemcursos";
+const CURSO_TECPRO = "https://www.tecpromultiensino.com.br/cursos";
 
 /** Chave usada para achar a foto do redator pelo nome. */
 export const chaveRedator = (nome: string) => nome.trim().toLowerCase();
@@ -137,6 +156,17 @@ export const CONFIG_PADRAO: Configuracoes = {
   redesSociais: [],
   // Tag do Google que o WordPress (Site Kit) usava; mantém o mesmo Google Analytics.
   googleTag: "GT-5R4ND6Q",
+  mostrarCursos: true,
+  // Escolhidos em 29/11/2026: Excel, Windows 10 e Atendente de Farmácia (pedidos pelo Islam) + os mais procurados da Tecpro.
+  cursos: [
+    { nome: "Excel Básico e Avançado", url: `${CURSO_TECPRO}/excel-basico-e-avancado-42`, imagem: `${IMG_TECPRO}/42.jpg`, horas: "26h" },
+    { nome: "Windows 10", url: `${CURSO_TECPRO}/windows-10-46`, imagem: `${IMG_TECPRO}/46.jpg`, horas: "22h" },
+    { nome: "Atendente de Farmácia", url: `${CURSO_TECPRO}/atendente-de-farmacia-26`, imagem: `${IMG_TECPRO}/26.jpg`, horas: "20h" },
+    { nome: "Administração", url: `${CURSO_TECPRO}/administracao-mercado-de-trabalho-16`, imagem: `${IMG_TECPRO}/16.jpg`, horas: "20h" },
+    { nome: "Elaboração de Currículo", url: `${CURSO_TECPRO}/elaboracao-de-curriculo-24`, imagem: `${IMG_TECPRO}/24.jpg`, horas: "3h" },
+    { nome: "Photoshop CC", url: `${CURSO_TECPRO}/photoshop-cc-25`, imagem: `${IMG_TECPRO}/25.jpg`, horas: "22h" },
+  ],
+  cursosLinkTodos: CURSO_TECPRO,
 };
 
 export interface GanhoDia {
