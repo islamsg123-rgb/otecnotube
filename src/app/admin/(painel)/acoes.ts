@@ -323,6 +323,21 @@ export async function salvarConfiguracoes(f: FormData) {
     const leg = v ? String(f.get(`legenda_${v.codigo}`) ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2200) : "";
     if (v && leg) c.instagramLegendas![v.codigo] = leg;
   }
+  // Cursos gratuitos do Explorar (parceria Tecpro).
+  const https = (u: string) => (/^https:\/\/[^\s"'<>]+$/.test(u) ? u : "");
+  c.mostrarCursos = f.get("mostrarCursos") === "on";
+  c.cursosLinkTodos = https(txt(f, "cursosLinkTodos"));
+  c.cursos = [];
+  for (let i = 0; i < 6; i++) {
+    const nome = txt(f, `curso_nome_${i}`).slice(0, 80);
+    const url = https(txt(f, `curso_url_${i}`));
+    if (!nome || !url) continue;
+    let imagem = txt(f, `curso_img_${i}`);
+    imagem = imagem.startsWith("/") ? imagem.replace(/[^\w\-./%]/g, "") : https(imagem);
+    const arq = f.get(`curso_foto_${i}`);
+    if (arq instanceof File && arq.size > 0) imagem = await guardarImagem(arq, "cursos", nome);
+    c.cursos.push({ nome, url, imagem, horas: txt(f, `curso_horas_${i}`).slice(0, 12) });
+  }
   const foto = f.get("instagramFoto");
   if (foto instanceof File && foto.size > 0) c.instagramFoto = await guardarImagem(foto, "instagram", "perfil");
   else if (f.get("instagramFotoRemover") === "on") c.instagramFoto = "";

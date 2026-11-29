@@ -165,6 +165,54 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <input type="checkbox" name="mostrarTicker" defaultChecked={c.mostrarTicker} /> Mostrar a faixa laranja “Agora” com as últimas notícias
           </label>
         </fieldset>
+        <fieldset id="cursos">
+          <legend>Cursos gratuitos no Explorar (parceria Tecpro)</legend>
+          <p className="adm-dica">
+            Aparecem em{" "}
+            <a href="/explorar/" target="_blank" className="adm-link">
+              /explorar/
+            </a>{" "}
+            logo abaixo das editorias. Ao tocar, a pessoa vai para a página do curso no site da Tecpro. Para trocar um curso, abra a página dele na Tecpro, copie o
+            endereço e cole aqui. Linha sem nome ou sem link não aparece.
+          </p>
+          <label className="adm-check">
+            <input type="checkbox" name="mostrarCursos" defaultChecked={c.mostrarCursos} /> Mostrar a seção “Cursos gratuitos”
+          </label>
+          {Array.from({ length: 6 }, (_, i) => c.cursos?.[i] ?? { nome: "", url: "", imagem: "", horas: "" }).map((curso, i) => (
+            <div key={i} className="adm-curso">
+              <b>Curso {i + 1}</b>
+              <div className="adm-linha">
+                <label>
+                  Nome
+                  <input name={`curso_nome_${i}`} defaultValue={curso.nome} placeholder="Excel Básico e Avançado" />
+                </label>
+                <label>
+                  Carga horária
+                  <input name={`curso_horas_${i}`} defaultValue={curso.horas} placeholder="26h" />
+                </label>
+              </div>
+              <label>
+                Link do curso na Tecpro
+                <input name={`curso_url_${i}`} type="url" defaultValue={curso.url} placeholder="https://www.tecpromultiensino.com.br/cursos/..." />
+              </label>
+              <div className="adm-linha">
+                <label>
+                  Imagem (link)
+                  <input name={`curso_img_${i}`} defaultValue={curso.imagem} placeholder="https://curso.eadaulas.com/..." />
+                </label>
+                <label>
+                  ou enviar uma foto
+                  <input type="file" name={`curso_foto_${i}`} accept="image/jpeg,image/png,image/webp" />
+                </label>
+              </div>
+            </div>
+          ))}
+          <label>
+            Link do botão “Ver mais cursos”
+            <input name="cursosLinkTodos" type="url" defaultValue={c.cursosLinkTodos} placeholder="https://www.tecpromultiensino.com.br/cursos" />
+          </label>
+          <p className="adm-dica">Dica: para pegar o link da imagem, na página de cursos da Tecpro toque e segure a foto do curso › Copiar endereço da imagem.</p>
+        </fieldset>
         <button className="adm-btn">Salvar configurações</button>
       </form>
     </>
