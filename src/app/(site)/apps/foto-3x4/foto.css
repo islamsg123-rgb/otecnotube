@@ -1,0 +1,33 @@
+/* Foto 3x4 (/apps/foto-3x4/) — usa a base .cvg-* do gerador de currículo */
+.f3-tipos { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) { .f3-tipos { grid-template-columns: 1fr 1fr; } }
+.f3-tipo { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); cursor: pointer; }
+.f3-tipo.on { border-color: var(--accent); background: var(--accent-soft); }
+.f3-tipo b { display: block; font-size: 15.5px; }
+.f3-tipo small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.f3-tipo-forma { flex: none; width: 30px; max-height: 42px; border-radius: 4px; border: 2px solid var(--accent); background: linear-gradient(180deg, transparent 55%, var(--accent-soft) 55%); }
+.f3-dicas { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.f3-link { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.f3-ajuste { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 640px) { .f3-ajuste { grid-template-columns: 240px 1fr; align-items: start; } }
+.f3-previa-caixa { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.f3-previa { width: min(220px, 60vw); height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(10, 30, 80, 0.15); touch-action: none; cursor: grab; background: #fff; }
+.f3-carregando { width: min(220px, 60vw); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 12px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 13px; }
+.f3-giro { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: f3-gira 0.8s linear infinite; }
+@keyframes f3-gira { to { transform: rotate(360deg); } }
+.f3-controles { display: flex; flex-direction: column; gap: 14px; }
+.f3-controles input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; padding: 0 !important; border: 0 !important; background: none !important; }
+.f3-setas { display: flex; flex-wrap: wrap; gap: 6px; }
+.f3-setas .cvg-btn { min-height: 40px; min-width: 44px; padding: 0 12px; }
+.f3-fundos, .f3-papeis { display: flex; flex-wrap: wrap; gap: 6px; }
+.f3-fundo { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); font-size: 13.5px; font-weight: 600; color: var(--fg); cursor: pointer; }
+.f3-papeis .f3-fundo { padding: 8px 14px; }
+.f3-fundo span { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
+.f3-fundo.on { border-color: var(--accent); background: var(--accent-soft); }
+.f3-fundo:disabled { opacity: 0.45; cursor: not-allowed; }
+.f3-acoes { justify-content: space-between; }
+.f3-final { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.f3-final-foto { width: 150px; height: auto; border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(10, 30, 80, 0.15); }
+.f3-final-acoes { flex: 1 1 200px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.f3-folha { display: block; width: 100%; max-width: 260px; height: auto; margin: 0 auto; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(10, 30, 80, 0.12); }
+.f3-folha.a4 { max-width: 320px; }
