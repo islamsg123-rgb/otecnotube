@@ -15,6 +15,7 @@ export function PaginaParte({ parte, titulo }: { parte: number; titulo: string }
         <header className="cvg-cabeca">
           <h1>Foto 3x4 pelo celular</h1>
         </header>
+        <Anuncio posicao="topo_lista" horizontal />
         <FotoDocumento parte={parte} anuncio={<Anuncio posicao="topo_lista" />} />
         <Anuncio posicao="multiplex" />
       </div>

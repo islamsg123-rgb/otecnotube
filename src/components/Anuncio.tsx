@@ -33,20 +33,23 @@ const CLASSE: Partial<Record<PosicaoAnuncio, string>> = {
  * com o rótulo "Publicidade", como pede a política do Google. Se o Google não tiver anúncio para
  * mostrar, o espaço some (CSS em .anuncio:has([data-ad-status=unfilled])).
  */
-export async function Anuncio({ posicao }: { posicao: PosicaoAnuncio }) {
+export async function Anuncio({ posicao, horizontal = false }: { posicao: PosicaoAnuncio; horizontal?: boolean }) {
   const c = await configuracoes();
   const slot = c.adsenseSlots[posicao];
   if (!c.adsenseCliente || !slot) return null;
   if (posicao === "feed" && !c.adsenseFeedLayoutKey) return null;
   return (
-    <aside className={`anuncio ${CLASSE[posicao] ?? ""}`} aria-label="Publicidade">
+    <aside className={`anuncio ${horizontal ? "horizontal" : (CLASSE[posicao] ?? "")}`} aria-label="Publicidade">
       <small>Publicidade</small>
       <ins
         className="adsbygoogle"
         style={{ display: "block", ...(posicao.startsWith("artigo_") ? { textAlign: "center" as const } : {}) }}
         data-ad-client={c.adsenseCliente}
         data-ad-slot={slot}
-        {...formato(posicao, c.adsenseFeedLayoutKey)}
+        {...(horizontal
+          ? // Faixa baixa (728x90 / 320x100) para o topo dos apps, sem empurrar o formulário para longe.
+            { "data-ad-format": "horizontal", "data-full-width-responsive": "false" }
+          : formato(posicao, c.adsenseFeedLayoutKey))}
       />
       <AtivarAnuncio />
     </aside>
