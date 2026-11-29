@@ -37,6 +37,8 @@ export default async function VisaoGeral() {
     banco.listarAdmin({ status: "publicado", limite: 500 }),
     banco.erros404(7, 5).catch(() => []),
   ]);
+  const eventosHoje = await banco.eventos(7).catch(() => []);
+  const tecpro = (desde: string) => eventosHoje.filter((x) => x.tipo === "tecpro" && x.alvo === "" && x.dia >= desde).reduce((s, x) => s + x.pessoas, 0);
   const ganhos = estado.conectado ? resumirGanhos(await banco.ganhos(90).catch(() => [])) : null;
 
   // Acessos por dia (30 dias), com zero nos dias sem visita.
@@ -128,6 +130,11 @@ export default async function VisaoGeral() {
             <strong>{n(hoje.visitantes)}</strong>
             <Variacao agora={hoje.visitantes} antes={ontem.visitantes} />
           </div>
+          <Link href="/admin/uso/" className="adm-cartao adm-cartao-link">
+            <small>Foram para a Tecpro hoje</small>
+            <strong>{n(tecpro(diaSP(0)))}</strong>
+            <small className="adm-var">7 dias: {n(tecpro(diaSP(6)))} pessoas →</small>
+          </Link>
           <div className={`adm-cartao ${ganhos ? "adm-num-dinheiro" : ""}`}>
             <small>Ganhos hoje</small>
             {ganhos ? (

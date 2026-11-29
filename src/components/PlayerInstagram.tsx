@@ -1,4 +1,5 @@
 "use client";
+import { contarEvento } from "@/lib/evento-cliente";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { VideoInstagram } from "@/lib/instagram";
@@ -129,6 +130,12 @@ function VisorReels({ itens, perfil, inicial, onFechar }: { itens: ItemReel[]; p
     return () => io.disconnect();
   }, []);
 
+  // Conta cada vídeo que aparece na tela cheia (o tocado e os que a pessoa arrasta).
+  useEffect(() => {
+    const it = itens[ativo];
+    if (it) contarEvento("video", it.v.codigo);
+  }, [ativo, itens]);
+
   // O vídeo que saiu da tela é recarregado, para parar de tocar.
   useEffect(() => {
     const a = anterior.current;
@@ -173,7 +180,7 @@ function VisorReels({ itens, perfil, inicial, onFechar }: { itens: ItemReel[]; p
                 <div className="reel-info">
                   <div className="reel-autor">
                     {perfil.usuario && (
-                      <a className="reel-perfil" href={linkPerfil} target="_blank" rel="noopener">
+                      <a className="reel-perfil" href={linkPerfil} target="_blank" rel="noopener" data-evento="video_ig" data-alvo="perfil">
                         {perfil.foto && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={perfil.foto} alt="" width={32} height={32} />
@@ -181,7 +188,7 @@ function VisorReels({ itens, perfil, inicial, onFechar }: { itens: ItemReel[]; p
                         <span>{perfil.usuario}</span>
                       </a>
                     )}
-                    <a className="reel-ig" href={it.v.url} target="_blank" rel="noopener">
+                    <a className="reel-ig" href={it.v.url} target="_blank" rel="noopener" data-evento="video_ig" data-alvo={it.v.codigo}>
                       Abrir no Instagram
                     </a>
                   </div>

@@ -185,6 +185,15 @@ export interface Erro404 {
   ultimoEm: string;
 }
 
+/** Cliques e uso (Tecpro, Apps, Vídeos): totais por dia. alvo "" = total do tipo no dia. */
+export interface EventoDia {
+  dia: string;
+  tipo: string;
+  alvo: string;
+  cliques: number;
+  pessoas: number;
+}
+
 export interface OnlineAgora {
   total: number;
   paginas: { caminho: string; pessoas: number }[];

@@ -319,6 +319,15 @@ export const bancoSupabase: Banco = {
   async registrarTempo(caminho, segundos, nova) {
     ok(await db().rpc("registrar_tempo", { p_caminho: caminho, p_segundos: segundos, p_nova: nova }));
   },
+  async registrarEvento(tipo, alvo, novo, novoTipo) {
+    ok(await db().rpc("registrar_evento", { p_tipo: tipo, p_alvo: alvo, p_novo: novo, p_novo_tipo: novoTipo }));
+  },
+  async eventos(dias) {
+    const desde = new Date(Date.now() - (dias - 1) * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const r = await db().from("eventos").select("dia, tipo, alvo, cliques, pessoas").gte("dia", desde).limit(20000);
+    if (r.error) return []; // tabela ainda não criada (migração 0007)
+    return (r.data as Linha[]).map((l) => ({ dia: String(l.dia).slice(0, 10), tipo: l.tipo, alvo: l.alvo, cliques: Number(l.cliques), pessoas: Number(l.pessoas) }));
+  },
   async onlineAgora() {
     const r = ok(await db().rpc("online_agora")) as OnlineAgora;
     return { total: Number(r?.total ?? 0), paginas: (r?.paginas ?? []).map((p) => ({ caminho: p.caminho, pessoas: Number(p.pessoas) })) };

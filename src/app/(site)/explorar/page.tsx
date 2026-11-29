@@ -47,7 +47,7 @@ export default async function Explorar() {
           <p className="sec-desc">Cursos online com certificado, da nossa parceira Tecpro.</p>
           <div className="cursos-grid">
             {cursos.map((c) => (
-              <a key={c.url} href={linkComOrigem(c.url, "explorar")} className="curso" target="_blank" rel="sponsored noopener">
+              <a key={c.url} href={linkComOrigem(c.url, "explorar")} className="curso" target="_blank" rel="sponsored noopener" data-evento="tecpro" data-alvo={c.nome}>
                 <Capa src={imagemDoCurso(c)} tamanhos="(max-width: 700px) 46vw, 300px" />
                 <div className="curso-txt">
                   <b>{c.nome}</b>
@@ -60,7 +60,7 @@ export default async function Explorar() {
             ))}
           </div>
           {config.cursosLinkTodos && (
-            <a href={linkComOrigem(config.cursosLinkTodos, "explorar-ver-mais")} className="ver-mais" target="_blank" rel="sponsored noopener">
+            <a href={linkComOrigem(config.cursosLinkTodos, "explorar-ver-mais")} className="ver-mais" target="_blank" rel="sponsored noopener" data-evento="tecpro" data-alvo="Ver mais cursos">
               Ver mais cursos na Tecpro ↗
             </a>
           )}
