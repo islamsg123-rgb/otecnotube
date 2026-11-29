@@ -15,6 +15,13 @@ const APPS = [
     texto: "Escreva do seu jeito e a IA deixa profissional. Escolha um dos 4 modelos e baixe o PDF grátis, sem cadastro.",
     selos: ["Com IA", "Grátis", "PDF"],
   },
+  {
+    href: "/apps/foto-3x4/",
+    icone: "foto",
+    nome: "Foto 3x4 pelo celular",
+    texto: "Tire uma selfie e o app recorta no tamanho certo, centraliza o rosto e deixa o fundo branco. Baixe a folha pronta para imprimir.",
+    selos: ["Fundo branco", "Grátis", "Para imprimir"],
+  },
 ];
 
 /** Desenho simples de cada app (sem foto), no lugar de capa. */
@@ -29,6 +36,14 @@ function Icone({ tipo }: { tipo: string }) {
         <rect x="14" y="24" width="20" height="2.4" rx="1.2" fill="currentColor" opacity=".55" />
         <rect x="14" y="29" width="20" height="2.4" rx="1.2" fill="currentColor" opacity=".55" />
         <rect x="14" y="34" width="13" height="2.4" rx="1.2" fill="currentColor" opacity=".55" />
+      </svg>
+    );
+  if (tipo === "foto")
+    return (
+      <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+        <rect x="11" y="5" width="26" height="36" rx="3" fill="#fff" />
+        <circle cx="24" cy="18" r="6" fill="currentColor" />
+        <path d="M13.5 38.5c1.2-7 5.4-10.5 10.5-10.5s9.3 3.5 10.5 10.5z" fill="currentColor" />
       </svg>
     );
   return null;

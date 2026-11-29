@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: urlAbsoluta("/"), changeFrequency: "hourly", priority: 1 },
     { url: urlAbsoluta("/apps/"), changeFrequency: "weekly", priority: 0.6 },
     { url: urlAbsoluta("/apps/curriculo/"), changeFrequency: "monthly", priority: 0.8 },
+    { url: urlAbsoluta("/apps/foto-3x4/"), changeFrequency: "monthly", priority: 0.8 },
     ...cats.filter((c) => c.total > 0).map((c) => ({ url: urlAbsoluta(`/${config.baseCategoria}/${c.slug}/`), changeFrequency: "daily" as const, priority: 0.6 })),
     ...posts.slice(0, 49000).map((p) => ({ url: urlAbsoluta(p.caminho), lastModified: p.atualizadoEm, priority: 0.8 })),
   ];
