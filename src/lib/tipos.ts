@@ -163,8 +163,13 @@ export interface OnlineAgora {
 export interface Estatisticas {
   total: { visitantes: number; visualizacoes: number };
   anterior: { visitantes: number; visualizacoes: number };
+  /** Tempo ativo na página: soma dos segundos e quantas aberturas mandaram tempo. */
+  tempo: { leituras: number; segundos: number };
+  tempoAnterior: { leituras: number; segundos: number };
   porDia: { dia: string; visitantes: number; visualizacoes: number }[];
-  paginas: { caminho: string; visualizacoes: number; visitantes: number }[];
+  paginas: { caminho: string; visualizacoes: number; visitantes: number; leituras: number; segundos: number }[];
+  /** Páginas com mais tempo médio (só as com 5 leituras ou mais). */
+  prendem: { caminho: string; leituras: number; segundos: number }[];
   origens: { origem: string; visitantes: number; visualizacoes: number }[];
   dispositivos: { dispositivo: string; visitantes: number; visualizacoes: number }[];
 }

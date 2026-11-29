@@ -77,6 +77,8 @@ export interface Banco {
 
   registrarAcesso(caminho: string, origem: string, dispositivo: string, novo: boolean, novoNaPagina: boolean): Promise<void>;
   marcarOnline(sessao: string, caminho: string): Promise<void>;
+  /** Soma segundos de leitura ativa na página; nova = primeira parte desta abertura. */
+  registrarTempo(caminho: string, segundos: number, nova: boolean): Promise<void>;
   onlineAgora(): Promise<OnlineAgora>;
   estatisticas(dias: number): Promise<Estatisticas>;
 
