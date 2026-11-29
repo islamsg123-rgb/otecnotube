@@ -128,5 +128,62 @@ export function Rastreador() {
     };
   }, [caminho]);
 
+  // Tempo ativo na página: só conta com a aba à vista e a pessoa mexendo (rolar, tocar, teclar)
+  // nos últimos 2 minutos. Manda os segundos ao sair da página, trocar de aba ou fechar.
+  useEffect(() => {
+    if (!caminho || caminho.startsWith("/admin") || naoContar()) return;
+    const PARADO = 120_000;
+    const MAXIMO = 30 * 60_000;
+    let ativoMs = 0;
+    let enviadoMs = 0;
+    let primeira = true;
+    let foiVista = document.visibilityState === "visible";
+    let ultimoTique = Date.now();
+    let ultimaAcao = Date.now();
+    const d = document as Document & { prerendering?: boolean };
+
+    const somar = () => {
+      const agora = Date.now();
+      if (document.visibilityState === "visible" && !d.prerendering && agora - ultimaAcao < PARADO) {
+        ativoMs = Math.min(MAXIMO, ativoMs + Math.min(agora - ultimoTique, 10_000));
+      }
+      ultimoTique = agora;
+    };
+    const mexeu = () => {
+      somar();
+      ultimaAcao = Date.now();
+    };
+    const mandar = () => {
+      somar();
+      if (d.prerendering || !foiVista) return; // aba aberta no fundo e nunca vista: não conta
+      const segundos = Math.floor((ativoMs - enviadoMs) / 1000);
+      if (segundos < 1 && !primeira) return;
+      enviar("/api/tempo/", { caminho, segundos: Math.max(0, segundos), nova: primeira });
+      enviadoMs += Math.max(0, segundos) * 1000;
+      primeira = false;
+    };
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === "hidden") mandar();
+      else {
+        foiVista = true;
+        ultimoTique = Date.now();
+        ultimaAcao = Date.now();
+      }
+    };
+
+    const t = setInterval(somar, 5_000);
+    const eventos = ["scroll", "pointerdown", "pointermove", "keydown", "touchstart", "wheel"] as const;
+    for (const ev of eventos) window.addEventListener(ev, mexeu, { passive: true });
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("pagehide", mandar);
+    return () => {
+      clearInterval(t);
+      for (const ev of eventos) window.removeEventListener(ev, mexeu);
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("pagehide", mandar);
+      mandar(); // trocou de página dentro do site
+    };
+  }, [caminho]);
+
   return null;
 }

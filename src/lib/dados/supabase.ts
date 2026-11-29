@@ -208,8 +208,11 @@ export const bancoSupabase: Banco = {
   },
   async titulosPorCaminhos(caminhos) {
     if (!caminhos.length) return new Map();
-    const r = (ok(await db().from("posts").select("caminho, titulo").in("caminho", caminhos)) ?? []) as Linha[];
-    return new Map(r.map((l) => [l.caminho as string, l.titulo as string]));
+    // Em partes, para o endereço da consulta não ficar grande demais.
+    const partes: string[][] = [];
+    for (let i = 0; i < caminhos.length; i += 60) partes.push(caminhos.slice(i, i + 60));
+    const linhas = await Promise.all(partes.map(async (p) => (ok(await db().from("posts").select("caminho, titulo").in("caminho", p)) ?? []) as Linha[]));
+    return new Map(linhas.flat().map((l) => [l.caminho as string, l.titulo as string]));
   },
   async registrarVisualizacao(id) {
     ok(await db().rpc("registrar_visualizacao", { p_post: id }));
@@ -313,6 +316,9 @@ export const bancoSupabase: Banco = {
   async marcarOnline(sessao, caminho) {
     ok(await db().rpc("marcar_online", { p_sessao: sessao, p_caminho: caminho }));
   },
+  async registrarTempo(caminho, segundos, nova) {
+    ok(await db().rpc("registrar_tempo", { p_caminho: caminho, p_segundos: segundos, p_nova: nova }));
+  },
   async onlineAgora() {
     const r = ok(await db().rpc("online_agora")) as OnlineAgora;
     return { total: Number(r?.total ?? 0), paginas: (r?.paginas ?? []).map((p) => ({ caminho: p.caminho, pessoas: Number(p.pessoas) })) };
@@ -323,8 +329,17 @@ export const bancoSupabase: Banco = {
     return {
       total: { visitantes: n(r.total?.visitantes), visualizacoes: n(r.total?.visualizacoes) },
       anterior: { visitantes: n(r.anterior?.visitantes), visualizacoes: n(r.anterior?.visualizacoes) },
+      tempo: { leituras: n(r.tempo?.leituras), segundos: n(r.tempo?.segundos) },
+      tempoAnterior: { leituras: n(r.tempoAnterior?.leituras), segundos: n(r.tempoAnterior?.segundos) },
       porDia: (r.porDia ?? []).map((d) => ({ dia: d.dia, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
-      paginas: (r.paginas ?? []).map((d) => ({ caminho: d.caminho, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
+      paginas: (r.paginas ?? []).map((d) => ({
+        caminho: d.caminho,
+        visitantes: n(d.visitantes),
+        visualizacoes: n(d.visualizacoes),
+        leituras: n(d.leituras),
+        segundos: n(d.segundos),
+      })),
+      prendem: (r.prendem ?? []).map((d) => ({ caminho: d.caminho, leituras: n(d.leituras), segundos: n(d.segundos) })),
       origens: (r.origens ?? []).map((d) => ({ origem: d.origem, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
       dispositivos: (r.dispositivos ?? []).map((d) => ({ dispositivo: d.dispositivo, visitantes: n(d.visitantes), visualizacoes: n(d.visualizacoes) })),
     };

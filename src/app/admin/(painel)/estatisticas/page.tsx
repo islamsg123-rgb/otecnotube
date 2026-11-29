@@ -3,11 +3,24 @@ import Link from "next/link";
 import { banco } from "@/lib/dados";
 import { lerOnline } from "./acoes";
 import { OnlineAgora } from "./OnlineAgora";
+import { Expandir } from "./Expandir";
 
 export const metadata: Metadata = { title: "Estatísticas" };
 
 const PERIODOS = [7, 28, 90];
 const n = (x: number) => x.toLocaleString("pt-BR");
+const LIMITE = 10;
+
+/** 75 → "1 min 15 s" */
+function duracao(segundos: number) {
+  const t = Math.round(segundos);
+  if (t < 60) return `${t} s`;
+  const m = Math.floor(t / 60);
+  const r = t % 60;
+  return r ? `${m} min ${r} s` : `${m} min`;
+}
+const media = (t: { leituras: number; segundos: number }) => (t.leituras ? t.segundos / t.leituras : 0);
+
 const NOMES_PAGINA: Record<string, string> = { "/": "Página inicial", "/em-alta/": "Em alta", "/explorar/": "Explorar", "/videos/": "Vídeos", "/apps/": "Apps", "/salvos/": "Salvos", "/busca/": "Busca" };
 
 function hojeSP(deslocar = 0) {
@@ -25,13 +38,14 @@ function Variacao({ agora, antes }: { agora: number; antes: number }) {
   );
 }
 
-function Barras({ itens, chave }: { itens: { nome: React.ReactNode; valor: number; extra?: string }[]; chave: string }) {
+function Barras({ itens, chave, limite = 8 }: { itens: { nome: React.ReactNode; valor: number; extra?: string }[]; chave: string; limite?: number }) {
   const max = Math.max(1, ...itens.map((i) => i.valor));
   const soma = itens.reduce((a, i) => a + i.valor, 0) || 1;
   return (
+    <Expandir total={itens.length} limite={limite}>
     <ul className="adm-barras">
       {itens.map((i, k) => (
-        <li key={`${chave}-${k}`}>
+        <li key={`${chave}-${k}`} className={k >= limite ? "extra" : undefined}>
           <div className="rot">
             <span>{i.nome}</span>
             <b>
@@ -46,6 +60,7 @@ function Barras({ itens, chave }: { itens: { nome: React.ReactNode; valor: numbe
       ))}
       {!itens.length && <li className="adm-dica">Ainda sem dados.</li>}
     </ul>
+    </Expandir>
   );
 }
 
@@ -53,7 +68,12 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
   const sp = await searchParams;
   const dias = PERIODOS.includes(Number(sp.dias)) ? Number(sp.dias) : 28;
   const e = await banco.estatisticas(dias);
-  const [titulos, online] = await Promise.all([banco.titulosPorCaminhos(e.paginas.map((p) => p.caminho)), lerOnline()]);
+  const [titulos, online] = await Promise.all([
+    banco.titulosPorCaminhos([...new Set([...e.paginas, ...e.prendem].map((p) => p.caminho))]),
+    lerOnline(),
+  ]);
+  const nomeDa = (caminho: string) => titulos.get(caminho) ?? NOMES_PAGINA[caminho] ?? caminho;
+  const tempoMedio = media(e.tempo);
 
   // Preenche os dias sem visita com zero, para o gráfico não ter buracos.
   const porDia = new Map(e.porDia.map((d) => [d.dia.slice(0, 10), d]));
@@ -64,7 +84,7 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
   const hoje = serie[serie.length - 1];
   const ontem = serie[serie.length - 2] ?? { visitantes: 0, visualizacoes: 0 };
   const maxDia = Math.max(1, ...serie.map((d) => d.visualizacoes));
-  const media = Math.round(e.total.visitantes / dias);
+  const mediaDia = Math.round(e.total.visitantes / dias);
   const rotuloDia = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   const semana = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short" });
 
@@ -94,6 +114,10 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
             abriram aquela página no dia.
           </li>
           <li>
+            <b>Tempo médio</b>: quanto tempo, em média, cada abertura de página ficou à vista com a pessoa lendo. Para de contar quando ela troca de aba ou fica 2 minutos
+            sem rolar nem tocar na tela (assim, uma aba esquecida aberta não aumenta o número). Começou em 29/11/2026.
+          </li>
+          <li>
             <b>Online agora</b>: aparelhos com o site aberto e à vista nos últimos 3 minutos (o site avisa a cada minuto).
           </li>
           <li>
@@ -120,13 +144,22 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
         </div>
         <div className="adm-cartao">
           <small>Média por dia</small>
-          <strong>{n(media)}</strong>
+          <strong>{n(mediaDia)}</strong>
           <small className="adm-var">visitantes/dia</small>
         </div>
         <div className="adm-cartao">
           <small>Visualizações em {dias} dias</small>
           <strong>{n(e.total.visualizacoes)}</strong>
           <Variacao agora={e.total.visualizacoes} antes={e.anterior.visualizacoes} />
+        </div>
+        <div className="adm-cartao">
+          <small>Tempo médio na página</small>
+          <strong>{e.tempo.leituras ? duracao(tempoMedio) : "—"}</strong>
+          {e.tempo.leituras ? (
+            <Variacao agora={tempoMedio} antes={media(e.tempoAnterior)} />
+          ) : (
+            <small className="adm-var">começa a contar agora</small>
+          )}
         </div>
       </div>
 
@@ -168,38 +201,81 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
 
       <div className="adm-cartao">
         <h2>Páginas e matérias mais acessadas</h2>
-        <div className="adm-tabela">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Página</th>
-                <th>Visualizações</th>
-                <th>Pessoas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.paginas.map((p, i) => (
-                <tr key={p.caminho}>
-                  <td>{i + 1}</td>
-                  <td>
-                    <a href={p.caminho} target="_blank" className="adm-link">
-                      {titulos.get(p.caminho) ?? NOMES_PAGINA[p.caminho] ?? p.caminho}
-                    </a>
-                    <div className="adm-sub">{p.caminho}</div>
-                  </td>
-                  <td>{n(p.visualizacoes)}</td>
-                  <td>{n(p.visitantes)}</td>
-                </tr>
-              ))}
-              {!e.paginas.length && (
+        <Expandir total={e.paginas.length} limite={LIMITE}>
+          <div className="adm-tabela">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={4}>Ainda sem acessos contados. Abra o site em outra aba para ver o primeiro aparecer aqui.</td>
+                  <th>#</th>
+                  <th>Página</th>
+                  <th>Visualizações</th>
+                  <th>Pessoas</th>
+                  <th>Tempo médio</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {e.paginas.map((p, i) => (
+                  <tr key={p.caminho} className={i >= LIMITE ? "extra" : undefined}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <a href={p.caminho} target="_blank" className="adm-link">
+                        {nomeDa(p.caminho)}
+                      </a>
+                      <div className="adm-sub">{p.caminho}</div>
+                    </td>
+                    <td className="num">{n(p.visualizacoes)}</td>
+                    <td className="num">{n(p.visitantes)}</td>
+                    <td className="num">{p.leituras ? duracao(media(p)) : "—"}</td>
+                  </tr>
+                ))}
+                {!e.paginas.length && (
+                  <tr>
+                    <td colSpan={5}>Ainda sem acessos contados. Abra o site em outra aba para ver o primeiro aparecer aqui.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Expandir>
+      </div>
+
+      <div className="adm-cartao">
+        <h2>Onde as pessoas ficam mais tempo</h2>
+        <p className="adm-dica">Páginas com pelo menos 5 leituras no período, da que prende mais para a que prende menos.</p>
+        <Expandir total={e.prendem.length} limite={LIMITE}>
+          <div className="adm-tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Página</th>
+                  <th>Tempo médio</th>
+                  <th>Leituras</th>
+                </tr>
+              </thead>
+              <tbody>
+                {e.prendem.map((p, i) => (
+                  <tr key={p.caminho} className={i >= LIMITE ? "extra" : undefined}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <a href={p.caminho} target="_blank" className="adm-link">
+                        {nomeDa(p.caminho)}
+                      </a>
+                      <div className="adm-sub">{p.caminho}</div>
+                    </td>
+                    <td className="num">{duracao(media(p))}</td>
+                    <td className="num">{n(p.leituras)}</td>
+                  </tr>
+                ))}
+                {!e.prendem.length && (
+                  <tr>
+                    <td colSpan={4}>O tempo começou a ser medido agora. Em algumas horas as primeiras páginas aparecem aqui.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Expandir>
       </div>
     </>
   );

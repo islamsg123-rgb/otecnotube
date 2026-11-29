@@ -694,3 +694,7 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
   .app-icone { width: 68px; height: 68px; }
   .app-botao { display: inline-block; }
 }
+
+/* Listas do painel que mostram só as primeiras linhas */
+.adm-expande.fechado .extra { display: none; }
+.adm-expande-btn { display: flex; margin: 12px auto 0; }

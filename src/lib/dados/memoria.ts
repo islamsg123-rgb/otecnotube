@@ -17,6 +17,7 @@ interface Memoria {
   imagens: Map<string, { dados: Buffer; tipo: string }>;
   acessos: Map<string, { visualizacoes: number; visitantes: number; pessoas: number }>; // "dia|caminho|origem|dispositivo"
   online: Map<string, { caminho: string; em: number }>;
+  tempo: Map<string, { leituras: number; segundos: number }>; // "dia|caminho"
   integracoes: Map<string, Record<string, unknown>>;
   ganhos: Map<string, GanhoDia>;
   erros404: Map<string, Erro404>;
@@ -37,6 +38,7 @@ export const mem: Memoria = (g.__tecnotubeDemo ??= (() => {
     imagens: new Map(),
     acessos: new Map(),
     online: new Map(),
+    tempo: new Map(),
     // Só para testar as telas de Ganhos sem AdSense (variável TT_DEMO_GANHOS=1).
     integracoes: new Map(process.env.TT_DEMO_GANHOS === "1" ? [["adsense", { token: "demo", conta: "accounts/pub-demo", contaNome: "Demonstração", ultimaSync: new Date().toISOString() }]] : []),
     ganhos: new Map(
@@ -260,6 +262,13 @@ export const bancoMemoria: Banco = {
   async marcarOnline(sessao, caminho) {
     mem.online.set(sessao, { caminho, em: Date.now() });
   },
+  async registrarTempo(caminho, segundos, nova) {
+    const k = [hoje(), caminho].join("|");
+    const t = mem.tempo.get(k) ?? { leituras: 0, segundos: 0 };
+    if (nova) t.leituras++;
+    t.segundos += Math.min(Math.max(segundos, 0), 1800);
+    mem.tempo.set(k, t);
+  },
   async onlineAgora(): Promise<OnlineAgora> {
     const limite = Date.now() - 3 * 60_000;
     const m = new Map<string, number>();
@@ -294,11 +303,37 @@ export const bancoMemoria: Banco = {
       }
     }
     const porVis = (a: { visualizacoes: number }, b: { visualizacoes: number }) => b.visualizacoes - a.visualizacoes;
+    const tempoPag = new Map<string, { leituras: number; segundos: number }>();
+    const tempo = { leituras: 0, segundos: 0 };
+    const tempoAnterior = { leituras: 0, segundos: 0 };
+    for (const [k, v] of mem.tempo) {
+      const [dia, caminho] = k.split("|");
+      const alvo = dia >= desde ? tempo : dia >= antesDe ? tempoAnterior : null;
+      if (!alvo) continue;
+      alvo.leituras += v.leituras;
+      alvo.segundos += v.segundos;
+      if (alvo === tempo) {
+        const t = tempoPag.get(caminho) ?? { leituras: 0, segundos: 0 };
+        t.leituras += v.leituras;
+        t.segundos += v.segundos;
+        tempoPag.set(caminho, t);
+      }
+    }
     const r: Estatisticas = {
       total,
       anterior,
+      tempo,
+      tempoAnterior,
+      prendem: [...tempoPag]
+        .filter(([, t]) => t.leituras >= 5)
+        .map(([caminho, t]) => ({ caminho, ...t }))
+        .sort((a, b) => b.segundos / b.leituras - a.segundos / a.leituras)
+        .slice(0, 100),
       porDia: soma((p) => p[0], "dia").sort((a, b) => a.dia.localeCompare(b.dia)),
-      paginas: soma((p) => p[1], "caminho", true).sort(porVis).slice(0, 50),
+      paginas: soma((p) => p[1], "caminho", true)
+        .sort(porVis)
+        .slice(0, 200)
+        .map((p) => ({ ...p, leituras: tempoPag.get(p.caminho)?.leituras ?? 0, segundos: tempoPag.get(p.caminho)?.segundos ?? 0 })),
       origens: soma((p) => p[2], "origem").sort((a, b) => b.visitantes - a.visitantes),
       dispositivos: soma((p) => p[3], "dispositivo").sort((a, b) => b.visitantes - a.visitantes),
     };
