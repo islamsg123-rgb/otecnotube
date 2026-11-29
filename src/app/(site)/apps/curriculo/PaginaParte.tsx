@@ -14,6 +14,7 @@ export function PaginaParte({ parte, titulo }: { parte: number; titulo: string }
         <header className="cvg-cabeca">
           <h1>Gerador de currículo grátis com IA</h1>
         </header>
+        <Anuncio posicao="topo_lista" horizontal />
         <GeradorCurriculo parte={parte} anuncio={<Anuncio posicao="topo_lista" />} />
         <Anuncio posicao="multiplex" />
       </div>

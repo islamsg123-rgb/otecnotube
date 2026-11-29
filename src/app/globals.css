@@ -238,6 +238,9 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 .anuncio.no-texto { margin: 18px 0; min-height: 250px; }
 /* Multiplex (recomendados) no fim da matéria */
 .anuncio.multiplex { min-height: 0; margin-top: 8px; }
+/* Faixa do topo dos apps: baixa, com espaço livre antes dos botões e campos (política do AdSense). */
+.anuncio.horizontal { min-height: 118px; margin: 2px 0 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+@media (min-width: 760px) { .anuncio.horizontal { min-height: 108px; } }
 /* In-feed: ocupa o lugar de uma linha da lista */
 .list .anuncio.feed { min-height: 0; margin: 0; padding: 10px 12px; border-top: 1px solid var(--line); text-align: left; }
 .list .anuncio.feed small { margin-bottom: 6px; }
