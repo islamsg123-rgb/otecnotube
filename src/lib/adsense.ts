@@ -11,9 +11,16 @@ import type { GanhoDia } from "./tipos";
  */
 export const ESCOPO = "https://www.googleapis.com/auth/adsense.readonly";
 const CHAVE = "adsense";
-/** Ganhos reais por página (últimos 28 dias), guardados junto das integrações. */
+/** Ganhos reais por página, por período, guardados junto das integrações. */
 export const CHAVE_PAGINAS = "adsense_paginas";
-export const DIAS_PAGINAS = 28;
+export const PERIODOS_PAGINAS = [
+  { id: "hoje", nome: "Hoje" },
+  { id: "ontem", nome: "Ontem" },
+  { id: "7", nome: "7 dias" },
+  { id: "28", nome: "28 dias" },
+  { id: "mes", nome: "Este mês" },
+] as const;
+export type PeriodoPaginas = (typeof PERIODOS_PAGINAS)[number]["id"];
 
 export interface GanhoPagina {
   caminho: string;
@@ -29,6 +36,7 @@ export interface GanhosPorPagina {
   atualizadoEm: string;
   paginas: GanhoPagina[];
 }
+type Guardados = { moeda: string; atualizadoEm: string; periodos: Partial<Record<PeriodoPaginas, { de: string; ate: string; paginas: GanhoPagina[] }>> };
 
 export interface EstadoAdsense {
   configurado: boolean; // a chave do Google Cloud está na Vercel
@@ -211,10 +219,29 @@ function caminhoDoSite(url: string): string | null {
   return normalizarCaminho(u.pathname);
 }
 
-/** Copia do AdSense quanto cada endereço rendeu nos últimos 28 dias (relatório "por URL"). */
-async function sincronizarPaginas(acesso: string, conta: string) {
-  const ini = partes(new Date(Date.now() - (DIAS_PAGINAS - 1) * 864e5));
-  const fim = partes(new Date());
+const textoDia = (d: { y: number; m: number; dia: number }) => `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.dia).padStart(2, "0")}`;
+
+/** Primeiro e último dia de cada período (horário de Brasília, como o painel do AdSense). */
+function datasDoPeriodo(p: PeriodoPaginas) {
+  const hoje = partes(new Date());
+  const atras = (n: number) => partes(new Date(Date.now() - n * 864e5));
+  switch (p) {
+    case "hoje":
+      return { ini: hoje, fim: hoje };
+    case "ontem":
+      return { ini: atras(1), fim: atras(1) };
+    case "7":
+      return { ini: atras(6), fim: hoje };
+    case "28":
+      return { ini: atras(27), fim: hoje };
+    case "mes":
+      return { ini: { ...hoje, dia: 1 }, fim: hoje };
+  }
+}
+
+/** Pede ao AdSense quanto cada endereço rendeu num período (relatório "por URL"). */
+async function relatorioPaginas(acesso: string, conta: string, periodo: PeriodoPaginas) {
+  const { ini, fim } = datasDoPeriodo(periodo);
   const pedir = (metricas: string[]) => {
     const q = new URLSearchParams({
       dateRange: "CUSTOM",
@@ -253,15 +280,29 @@ async function sincronizarPaginas(acesso: string, conta: string) {
   const paginas = [...porCaminho.values()]
     .filter((p) => p.ganhos > 0 || p.visualizacoes > 0)
     .sort((a, b) => b.ganhos - a.ganhos)
-    .slice(0, 1000)
+    .slice(0, 400)
     .map((p) => ({ ...p, ganhos: Math.round(p.ganhos * 10000) / 10000 }));
-  const dia = (d: { y: number; m: number; dia: number }) => `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.dia).padStart(2, "0")}`;
-  const valor: GanhosPorPagina = { de: dia(ini), ate: dia(fim), moeda, atualizadoEm: new Date().toISOString(), paginas };
+  return { moeda, de: textoDia(ini), ate: textoDia(fim), paginas };
+}
+
+/** Copia do AdSense os ganhos por página de cada período (hoje, ontem, 7 dias, 28 dias, mês). */
+async function sincronizarPaginas(acesso: string, conta: string) {
+  const resultados = await Promise.all(PERIODOS_PAGINAS.map((p) => relatorioPaginas(acesso, conta, p.id)));
+  const valor: Guardados = { moeda: resultados[0].moeda, atualizadoEm: new Date().toISOString(), periodos: {} };
+  PERIODOS_PAGINAS.forEach((p, i) => {
+    const { de, ate, paginas } = resultados[i];
+    valor.periodos[p.id] = { de, ate, paginas };
+  });
   await banco.salvarIntegracao(CHAVE_PAGINAS, valor as unknown as Record<string, unknown>);
 }
 
-/** Ganhos reais por página guardados na última atualização (ou null se ainda não há). */
-export async function ganhosPorPagina(): Promise<GanhosPorPagina | null> {
-  const v = (await banco.lerIntegracao(CHAVE_PAGINAS).catch(() => null)) as GanhosPorPagina | null;
-  return v && Array.isArray(v.paginas) ? v : null;
+/** Ganhos reais por página de um período, da última atualização (ou null se ainda não há). */
+export async function ganhosPorPagina(periodo: PeriodoPaginas): Promise<GanhosPorPagina | null> {
+  const v = (await banco.lerIntegracao(CHAVE_PAGINAS).catch(() => null)) as (Guardados & Partial<GanhosPorPagina>) | null;
+  if (!v) return null;
+  const p = v.periodos?.[periodo];
+  if (p && Array.isArray(p.paginas)) return { ...p, moeda: v.moeda, atualizadoEm: v.atualizadoEm };
+  // Formato antigo (só 28 dias), até a próxima atualização.
+  if (periodo === "28" && Array.isArray(v.paginas) && v.de && v.ate) return { de: v.de, ate: v.ate, moeda: v.moeda, atualizadoEm: v.atualizadoEm, paginas: v.paginas };
+  return null;
 }
