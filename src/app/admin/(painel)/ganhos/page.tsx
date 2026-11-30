@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { banco, categorias, configuracoes } from "@/lib/dados";
-import { estadoAdsense, ganhosPorPagina, DIAS_PAGINAS } from "@/lib/adsense";
+import Link from "next/link";
+import { estadoAdsense, ganhosPorPagina, PERIODOS_PAGINAS, type PeriodoPaginas } from "@/lib/adsense";
 import { classificarPagina, type TipoPagina } from "@/lib/tipo-pagina";
 import { Expandir } from "../estatisticas/Expandir";
-import { dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
+import { diaSP, dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
 import { dataHora } from "@/lib/formatar";
 import { Grafico } from "@/components/admin/Grafico";
 import { atualizarGanhos, desconectarAdsense } from "./acoes";
@@ -29,7 +30,7 @@ function Comparacao({ agora, antes, moeda }: { agora: number; antes: number; moe
   );
 }
 
-export default async function PaginaGanhos({ searchParams }: { searchParams: Promise<{ erro?: string; conectado?: string; atualizado?: string; desconectado?: string }> }) {
+export default async function PaginaGanhos({ searchParams }: { searchParams: Promise<{ erro?: string; conectado?: string; atualizado?: string; desconectado?: string; periodo?: string }> }) {
   const sp = await searchParams;
   const estado = await estadoAdsense();
   const aviso = sp.erro ? (ERROS[sp.erro] ?? sp.erro) : null;
@@ -79,7 +80,12 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
     );
   }
 
-  const [lista, est, reais, config, cats] = await Promise.all([banco.ganhos(90), banco.estatisticas(DIAS_PAGINAS), ganhosPorPagina(), configuracoes(), categorias()]);
+  const periodo: PeriodoPaginas = PERIODOS_PAGINAS.find((p) => p.id === sp.periodo)?.id ?? "28";
+  const nomePeriodo = PERIODOS_PAGINAS.find((p) => p.id === periodo)!.nome;
+  // Para a estimativa (só enquanto não há o relatório do AdSense): dias contados pelo site. "Ontem" não tem estimativa.
+  const diasSite = periodo === "hoje" ? 1 : periodo === "7" ? 7 : periodo === "mes" ? Number(diaSP(0).slice(8, 10)) : periodo === "ontem" ? 0 : 28;
+  const [lista, reais, config, cats] = await Promise.all([banco.ganhos(90), ganhosPorPagina(periodo), configuracoes(), categorias()]);
+  const est = reais || !diasSite ? { paginas: [] as { caminho: string; visualizacoes: number }[] } : await banco.estatisticas(diasSite);
   const r = resumirGanhos(lista);
   const titulos = await banco.titulosPorCaminhos([...new Set([...est.paginas.map((p) => p.caminho), ...(reais?.paginas ?? []).map((p) => p.caminho)])]);
   const opcoes = { baseCategoria: config.baseCategoria, baseTag: config.baseTag, nomesCategorias: new Map(cats.map((c) => [c.slug, c.nome])) };
@@ -196,11 +202,21 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="adm-cartao">
-        <h2>Quanto cada página rende ({DIAS_PAGINAS} dias)</h2>
+        <div className="adm-topo">
+          <h2>Quanto cada página rende ({nomePeriodo.toLowerCase()})</h2>
+          <nav className="adm-periodo">
+            {PERIODOS_PAGINAS.map((p) => (
+              <Link key={p.id} href={`/admin/ganhos/?periodo=${p.id}`} className={p.id === periodo ? "on" : ""} scroll={false}>
+                {p.nome}
+              </Link>
+            ))}
+          </nav>
+        </div>
         {reais ? (
           <p className="adm-dica">
-            Valores reais do AdSense por endereço, de {rotuloDia(reais.de)} a {rotuloDia(reais.ate)} (inclui os dias do site antigo). Matérias, apps, página inicial, editorias e listas
-            aparecem todos aqui. As etapas de um mesmo app contam numa linha só.
+            Valores reais do AdSense por endereço, {reais.de === reais.ate ? `em ${rotuloDia(reais.de)}` : `de ${rotuloDia(reais.de)} a ${rotuloDia(reais.ate)}`}
+            {periodo === "hoje" ? " (até agora; o AdSense fecha o dia com algumas horas de atraso)" : ""}. Matérias, apps, página inicial, editorias e listas aparecem todos aqui. As etapas
+            de um mesmo app contam numa linha só.
           </p>
         ) : (
           <p className="adm-dica">
