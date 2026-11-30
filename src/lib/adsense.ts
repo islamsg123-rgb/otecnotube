@@ -1,6 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { banco } from "./dados";
+import { normalizarCaminho } from "./permalink";
 import type { GanhoDia } from "./tipos";
 
 /**
@@ -10,6 +11,24 @@ import type { GanhoDia } from "./tipos";
  */
 export const ESCOPO = "https://www.googleapis.com/auth/adsense.readonly";
 const CHAVE = "adsense";
+/** Ganhos reais por página (últimos 28 dias), guardados junto das integrações. */
+export const CHAVE_PAGINAS = "adsense_paginas";
+export const DIAS_PAGINAS = 28;
+
+export interface GanhoPagina {
+  caminho: string;
+  ganhos: number;
+  visualizacoes: number;
+  impressoes: number;
+  cliques: number;
+}
+export interface GanhosPorPagina {
+  de: string;
+  ate: string;
+  moeda: string;
+  atualizadoEm: string;
+  paginas: GanhoPagina[];
+}
 
 export interface EstadoAdsense {
   configurado: boolean; // a chave do Google Cloud está na Vercel
@@ -106,6 +125,7 @@ export async function desconectar() {
     } catch {}
   }
   await banco.salvarIntegracao(CHAVE, null);
+  await banco.salvarIntegracao(CHAVE_PAGINAS, null).catch(() => {});
 }
 
 async function chamar<T>(acesso: string, caminho: string): Promise<T> {
@@ -161,11 +181,87 @@ export async function sincronizarGanhos(forcar = false): Promise<{ ok: boolean; 
       moeda,
     }));
     await banco.salvarGanhos(dias.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.dia)));
-    await guardar({ ...g, ultimaSync: new Date().toISOString(), erro: undefined });
+    // Ganhos por página: se falhar, os números do dia continuam valendo.
+    let erroPaginas: string | undefined;
+    try {
+      await sincronizarPaginas(access_token!, g.conta);
+    } catch (e) {
+      erroPaginas = `${new Date().toISOString()} · Ganhos por página: ${(e as Error).message || "erro desconhecido"}`;
+    }
+    await guardar({ ...g, ultimaSync: new Date().toISOString(), erro: erroPaginas });
     return { ok: true, dias: dias.length };
   } catch (e) {
     const erro = (e as Error).message || "erro desconhecido";
     await guardar({ ...g, erro: `${new Date().toISOString()} · ${erro}` }).catch(() => {});
     return { ok: false, erro };
   }
+}
+
+type Relatorio = { headers?: { name: string; currencyCode?: string }[]; rows?: { cells: { value?: string }[] }[] };
+
+/** Endereço do relatório do AdSense -> caminho do site. Ignora outros domínios (ex.: endereços de teste da Vercel). */
+function caminhoDoSite(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+  } catch {
+    return null;
+  }
+  if (!/(^|\.)otecnotube\.com$/i.test(u.hostname)) return null;
+  return normalizarCaminho(u.pathname);
+}
+
+/** Copia do AdSense quanto cada endereço rendeu nos últimos 28 dias (relatório "por URL"). */
+async function sincronizarPaginas(acesso: string, conta: string) {
+  const ini = partes(new Date(Date.now() - (DIAS_PAGINAS - 1) * 864e5));
+  const fim = partes(new Date());
+  const pedir = (metricas: string[]) => {
+    const q = new URLSearchParams({
+      dateRange: "CUSTOM",
+      "startDate.year": String(ini.y),
+      "startDate.month": String(ini.m),
+      "startDate.day": String(ini.dia),
+      "endDate.year": String(fim.y),
+      "endDate.month": String(fim.m),
+      "endDate.day": String(fim.dia),
+      dimensions: "PAGE_URL",
+      orderBy: "-ESTIMATED_EARNINGS",
+      limit: "5000",
+    });
+    for (const m of metricas) q.append("metrics", m);
+    return chamar<Relatorio>(acesso, `/v2/${conta}/reports:generate?${q}`);
+  };
+  // Se o AdSense não aceitar "visualizações" nesse relatório, pede sem elas.
+  const rel = await pedir(["ESTIMATED_EARNINGS", "PAGE_VIEWS", "IMPRESSIONS", "CLICKS"]).catch(() =>
+    pedir(["ESTIMATED_EARNINGS", "IMPRESSIONS", "CLICKS"]),
+  );
+  const cab = (rel.headers ?? []).map((h) => h.name);
+  const moeda = rel.headers?.find((h) => h.currencyCode)?.currencyCode ?? "BRL";
+  const col = (l: { cells: { value?: string }[] }, nome: string) => (cab.includes(nome) ? Number(l.cells[cab.indexOf(nome)]?.value ?? 0) || 0 : 0);
+  // Junta endereços que viram o mesmo caminho (ex.: com e sem "?m=1").
+  const porCaminho = new Map<string, GanhoPagina>();
+  for (const l of rel.rows ?? []) {
+    const caminho = caminhoDoSite(l.cells[cab.indexOf("PAGE_URL")]?.value ?? "");
+    if (!caminho) continue;
+    const a = porCaminho.get(caminho) ?? { caminho, ganhos: 0, visualizacoes: 0, impressoes: 0, cliques: 0 };
+    a.ganhos += col(l, "ESTIMATED_EARNINGS");
+    a.visualizacoes += col(l, "PAGE_VIEWS");
+    a.impressoes += col(l, "IMPRESSIONS");
+    a.cliques += col(l, "CLICKS");
+    porCaminho.set(caminho, a);
+  }
+  const paginas = [...porCaminho.values()]
+    .filter((p) => p.ganhos > 0 || p.visualizacoes > 0)
+    .sort((a, b) => b.ganhos - a.ganhos)
+    .slice(0, 1000)
+    .map((p) => ({ ...p, ganhos: Math.round(p.ganhos * 10000) / 10000 }));
+  const dia = (d: { y: number; m: number; dia: number }) => `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.dia).padStart(2, "0")}`;
+  const valor: GanhosPorPagina = { de: dia(ini), ate: dia(fim), moeda, atualizadoEm: new Date().toISOString(), paginas };
+  await banco.salvarIntegracao(CHAVE_PAGINAS, valor as unknown as Record<string, unknown>);
+}
+
+/** Ganhos reais por página guardados na última atualização (ou null se ainda não há). */
+export async function ganhosPorPagina(): Promise<GanhosPorPagina | null> {
+  const v = (await banco.lerIntegracao(CHAVE_PAGINAS).catch(() => null)) as GanhosPorPagina | null;
+  return v && Array.isArray(v.paginas) ? v : null;
 }
