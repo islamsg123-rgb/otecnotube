@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { banco } from "@/lib/dados";
-import { estadoAdsense } from "@/lib/adsense";
+import { banco, categorias, configuracoes } from "@/lib/dados";
+import { estadoAdsense, ganhosPorPagina, DIAS_PAGINAS } from "@/lib/adsense";
+import { classificarPagina, type TipoPagina } from "@/lib/tipo-pagina";
+import { Expandir } from "../estatisticas/Expandir";
 import { dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
 import { dataHora } from "@/lib/formatar";
 import { Grafico } from "@/components/admin/Grafico";
@@ -77,14 +79,45 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
     );
   }
 
-  const [lista, est] = await Promise.all([banco.ganhos(90), banco.estatisticas(28)]);
+  const [lista, est, reais, config, cats] = await Promise.all([banco.ganhos(90), banco.estatisticas(DIAS_PAGINAS), ganhosPorPagina(), configuracoes(), categorias()]);
   const r = resumirGanhos(lista);
-  const titulos = await banco.titulosPorCaminhos(est.paginas.map((p) => p.caminho));
-  // Estimativa por matéria: leituras contadas pelo site × RPM do mês (o AdSense não informa ganhos por página).
-  const porMateria = est.paginas
-    .filter((p) => titulos.has(p.caminho))
-    .slice(0, 15)
-    .map((p) => ({ ...p, titulo: titulos.get(p.caminho)!, estimado: (p.visualizacoes / 1000) * r.rpm }));
+  const titulos = await banco.titulosPorCaminhos([...new Set([...est.paginas.map((p) => p.caminho), ...(reais?.paginas ?? []).map((p) => p.caminho)])]);
+  const opcoes = { baseCategoria: config.baseCategoria, baseTag: config.baseTag, nomesCategorias: new Map(cats.map((c) => [c.slug, c.nome])) };
+
+  // Ganhos por página: valor real do AdSense (relatório por endereço). Enquanto ele não chega, estimativa = visualizações × RPM do mês.
+  type Linha = { chave: string; tipo: TipoPagina; nome: string; link: string; visSite: number; visAds: number; ganhos: number };
+  const linhas = new Map<string, Linha>();
+  const linha = (caminho: string) => {
+    const c = classificarPagina(caminho, titulos, opcoes);
+    let l = linhas.get(c.chave);
+    if (!l) linhas.set(c.chave, (l = { ...c, visSite: 0, visAds: 0, ganhos: 0 }));
+    return l;
+  };
+  for (const p of est.paginas) linha(p.caminho).visSite += p.visualizacoes;
+  for (const p of reais?.paginas ?? []) {
+    const l = linha(p.caminho);
+    l.visAds += p.visualizacoes;
+    l.ganhos += p.ganhos;
+  }
+  const moedaPaginas = reais?.moeda ?? r.moeda;
+  const porPagina = [...linhas.values()]
+    .map((l) => {
+      const visualizacoes = reais && l.visAds ? l.visAds : l.visSite;
+      const ganhos = reais ? l.ganhos : (l.visSite / 1000) * r.rpm;
+      return { ...l, visualizacoes, ganhos, rpm: visualizacoes ? (ganhos / visualizacoes) * 1000 : 0 };
+    })
+    .filter((l) => l.ganhos > 0 || l.visualizacoes > 0)
+    .sort((a, b) => b.ganhos - a.ganhos || b.visualizacoes - a.visualizacoes)
+    .slice(0, 200);
+  const ORDEM_TIPOS: TipoPagina[] = ["Matéria", "App", "Início", "Editoria", "Lista", "Tag", "Página", "Outra"];
+  const totalPaginas = porPagina.reduce((a, l) => a + l.ganhos, 0);
+  const porTipo = ORDEM_TIPOS.map((tipo) => {
+    const xs = porPagina.filter((l) => l.tipo === tipo);
+    const ganhos = xs.reduce((a, l) => a + l.ganhos, 0);
+    const vis = xs.reduce((a, l) => a + l.visualizacoes, 0);
+    return { tipo, paginas: xs.length, ganhos, vis, rpm: vis ? (ganhos / vis) * 1000 : 0 };
+  }).filter((t) => t.paginas > 0);
+  const LIMITE = 15;
 
   return (
     <>
@@ -97,7 +130,7 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
       {aviso && <p className="adm-aviso">{aviso}</p>}
       {sp.conectado && <p className="adm-ok">AdSense conectado! Os números já foram copiados e se atualizam sozinhos a cada 3 horas.</p>}
       {sp.atualizado && <p className="adm-ok">Números atualizados agora.</p>}
-      {estado.erro && !sp.atualizado && <p className="adm-aviso">Última tentativa de atualizar deu erro: {estado.erro.split(" · ").slice(1).join(" · ")}</p>}
+      {estado.erro && !estado.erro.includes("Ganhos por página") && !sp.atualizado && <p className="adm-aviso">Última tentativa de atualizar deu erro: {estado.erro.split(" · ").slice(1).join(" · ")}</p>}
       <p className="adm-dica">
         Valores estimados pelo AdSense{estado.contaNome ? ` (${estado.contaNome})` : ""}. Atualiza sozinho a cada 3 horas
         {estado.ultimaSync ? `; última vez: ${dataHora(estado.ultimaSync)}` : ""}. O AdSense fecha os números do dia com algumas horas de atraso.
@@ -163,39 +196,90 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="adm-cartao">
-        <h2>Quanto cada matéria rende (estimativa, 28 dias)</h2>
-        <p className="adm-dica">O AdSense não informa ganhos por página. A estimativa é: leituras da matéria × RPM do mês.</p>
-        <div className="adm-tabela">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Matéria</th>
-                <th>Visualizações</th>
-                <th>Estimado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {porMateria.map((p, i) => (
-                <tr key={p.caminho}>
-                  <td>{i + 1}</td>
-                  <td>
-                    <a href={p.caminho} target="_blank" className="adm-link">
-                      {p.titulo}
-                    </a>
-                  </td>
-                  <td>{n(p.visualizacoes)}</td>
-                  <td>{dinheiro(p.estimado, r.moeda)}</td>
-                </tr>
-              ))}
-              {!porMateria.length && (
+        <h2>Quanto cada página rende ({DIAS_PAGINAS} dias)</h2>
+        {reais ? (
+          <p className="adm-dica">
+            Valores reais do AdSense por endereço, de {rotuloDia(reais.de)} a {rotuloDia(reais.ate)} (inclui os dias do site antigo). Matérias, apps, página inicial, editorias e listas
+            aparecem todos aqui. As etapas de um mesmo app contam numa linha só.
+          </p>
+        ) : (
+          <p className="adm-dica">
+            Ainda sem o relatório por endereço do AdSense: os valores abaixo são uma estimativa (visualizações contadas pelo site × RPM do mês). Toque em <b>Atualizar agora</b> para buscar os
+            valores reais.
+          </p>
+        )}
+        {estado.erro?.includes("Ganhos por página") && <p className="adm-aviso">Não deu para buscar os ganhos por página: {estado.erro.split(" · ").slice(1).join(" · ")}</p>}
+
+        {porTipo.length > 0 && (
+          <div className="adm-tabela">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={4}>Ainda sem leituras contadas.</td>
+                  <th>Tipo de página</th>
+                  <th>Páginas</th>
+                  <th>Visualizações</th>
+                  <th>{reais ? "Ganhos" : "Estimado"}</th>
+                  <th>% do total</th>
+                  <th>RPM</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {porTipo.map((t) => (
+                  <tr key={t.tipo}>
+                    <td>
+                      <span className="adm-etiqueta">{t.tipo}</span>
+                    </td>
+                    <td>{n(t.paginas)}</td>
+                    <td>{n(t.vis)}</td>
+                    <td>{dinheiro(t.ganhos, moedaPaginas)}</td>
+                    <td>{totalPaginas ? Math.round((t.ganhos / totalPaginas) * 100) : 0}%</td>
+                    <td>{dinheiro(t.rpm, moedaPaginas)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Expandir total={porPagina.length} limite={LIMITE}>
+          <div className="adm-tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Página</th>
+                  <th>Tipo</th>
+                  <th>Visualizações</th>
+                  <th>{reais ? "Ganhos" : "Estimado"}</th>
+                  <th>RPM</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porPagina.map((p, i) => (
+                  <tr key={p.chave} className={i >= LIMITE ? "extra" : undefined}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <a href={p.link} target="_blank" className="adm-link">
+                        {p.nome}
+                      </a>
+                    </td>
+                    <td>
+                      <span className="adm-etiqueta">{p.tipo}</span>
+                    </td>
+                    <td>{n(p.visualizacoes)}</td>
+                    <td>{dinheiro(p.ganhos, moedaPaginas)}</td>
+                    <td>{dinheiro(p.rpm, moedaPaginas)}</td>
+                  </tr>
+                ))}
+                {!porPagina.length && (
+                  <tr>
+                    <td colSpan={6}>Ainda sem dados.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Expandir>
       </div>
 
       <form action={desconectarAdsense}>
