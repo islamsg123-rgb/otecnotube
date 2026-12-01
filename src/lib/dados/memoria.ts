@@ -1,5 +1,5 @@
 import type { Banco, NovoPost } from "./banco";
-import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, Redirecionamento } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, Post, PostResumo, Redirecionamento } from "../tipos";
 import { CATEGORIAS_EXEMPLO, postsExemplo } from "./exemplo";
 
 /**
@@ -16,7 +16,6 @@ interface Memoria {
   viewsDia: Map<string, number>; // "id|AAAA-MM-DD"
   imagens: Map<string, { dados: Buffer; tipo: string }>;
   acessos: Map<string, { visualizacoes: number; visitantes: number; pessoas: number }>; // "dia|caminho|origem|dispositivo"
-  online: Map<string, { caminho: string; em: number }>;
   tempo: Map<string, { leituras: number; segundos: number }>; // "dia|caminho"
   eventos: Map<string, { cliques: number; pessoas: number }>; // "dia|tipo|alvo"
   integracoes: Map<string, Record<string, unknown>>;
@@ -38,7 +37,6 @@ export const mem: Memoria = (g.__tecnotubeDemo ??= (() => {
     viewsDia: new Map(),
     imagens: new Map(),
     acessos: new Map(),
-    online: new Map(),
     tempo: new Map(),
     eventos: new Map(),
     // Só para testar as telas de Ganhos sem AdSense (variável TT_DEMO_GANHOS=1).
@@ -261,9 +259,6 @@ export const bancoMemoria: Banco = {
     if (novoNaPagina) a.pessoas++;
     mem.acessos.set(k, a);
   },
-  async marcarOnline(sessao, caminho) {
-    mem.online.set(sessao, { caminho, em: Date.now() });
-  },
   async registrarEvento(tipo, alvo, novo, novoTipo) {
     for (const [a, n] of [[alvo, novo], ["", novoTipo]] as const) {
       const k = [hoje(), tipo, a].join("|");
@@ -288,13 +283,6 @@ export const bancoMemoria: Banco = {
     if (nova) t.leituras++;
     t.segundos += Math.min(Math.max(segundos, 0), 1800);
     mem.tempo.set(k, t);
-  },
-  async onlineAgora(): Promise<OnlineAgora> {
-    const limite = Date.now() - 3 * 60_000;
-    const m = new Map<string, number>();
-    for (const o of mem.online.values()) if (o.em > limite) m.set(o.caminho, (m.get(o.caminho) ?? 0) + 1);
-    const paginas = [...m].map(([caminho, pessoas]) => ({ caminho, pessoas })).sort((a, b) => b.pessoas - a.pessoas);
-    return { total: paginas.reduce((a, p) => a + p.pessoas, 0), paginas };
   },
   async estatisticas(dias) {
     const desde = hoje(dias - 1);

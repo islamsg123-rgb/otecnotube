@@ -5,7 +5,7 @@ import { iniciais, redatores } from "@/lib/redatores";
 import { ID_ORG, NOME_CURTO, REDACAO, SITE, urlAbsoluta } from "@/lib/site";
 import { organizacao } from "@/lib/dados-estruturados";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 export const metadata: Metadata = {
   title: `Sobre o ${NOME_CURTO}`,
   description: `Quem faz o ${NOME_CURTO}, como escolhemos e checamos as notícias e como falar com a redação.`,

@@ -29,7 +29,3 @@ export function limparCaminho(bruto: unknown): string | null {
   return caminho;
 }
 
-export function limparSessao(bruto: unknown): string | null {
-  const s = String(bruto ?? "");
-  return /^[a-z0-9]{8,40}$/i.test(s) ? s : null;
-}

@@ -6,7 +6,7 @@ import { ID_ORG, NOME_CURTO, SITE, urlAbsoluta } from "@/lib/site";
 import { organizacao } from "@/lib/dados-estruturados";
 import { CabecalhoSecao, ListaPosts, Vazio } from "@/components/CartoesPost";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 export const dynamicParams = true;
 export function generateStaticParams() {
   return [];

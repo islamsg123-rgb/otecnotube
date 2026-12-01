@@ -5,8 +5,6 @@ import { estadoAdsense } from "@/lib/adsense";
 import { diaSP, dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
 import { Grafico } from "@/components/admin/Grafico";
 import { IconeAdm } from "@/components/admin/MenuAdmin";
-import { lerOnline } from "./estatisticas/acoes";
-import { OnlineAgora } from "./estatisticas/OnlineAgora";
 import { CapasPequenas } from "@/components/admin/CapasPequenas";
 
 export const metadata: Metadata = { title: "Visão geral" };
@@ -27,8 +25,7 @@ function Variacao({ agora, antes, sufixo = "vs. ontem" }: { agora: number; antes
 type Alerta = { tipo: "erro" | "aviso"; texto: React.ReactNode; detalhe?: React.ReactNode };
 
 export default async function VisaoGeral() {
-  const [online, e30, e7, e2, estado, destaques, { posts: publicados }, erros] = await Promise.all([
-    lerOnline(),
+  const [e30, e7, e2, estado, destaques, { posts: publicados }, erros] = await Promise.all([
     banco.estatisticas(30),
     banco.estatisticas(7),
     banco.estatisticas(2),
@@ -124,7 +121,6 @@ export default async function VisaoGeral() {
       {/* 1. Resumo do dia */}
       <div>
         <div className="adm-numeros adm-resumo" style={{ marginBottom: 14 }}>
-          <OnlineAgora inicial={online} compacto />
           <div className="adm-cartao">
             <small>Visitantes hoje</small>
             <strong>{n(hoje.visitantes)}</strong>

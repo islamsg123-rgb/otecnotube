@@ -194,11 +194,6 @@ export interface EventoDia {
   pessoas: number;
 }
 
-export interface OnlineAgora {
-  total: number;
-  paginas: { caminho: string; pessoas: number }[];
-}
-
 export interface Estatisticas {
   total: { visitantes: number; visualizacoes: number };
   anterior: { visitantes: number; visualizacoes: number };

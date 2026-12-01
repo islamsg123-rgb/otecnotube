@@ -83,20 +83,6 @@ function novoNaPagina(caminho: string): boolean {
   return true;
 }
 
-/** Código aleatório do aparelho, só para o "Online agora" (não identifica a pessoa). */
-function sessao(): string {
-  try {
-    let id = localStorage.getItem("tt-id");
-    if (!id || !/^[a-z0-9]{8,40}$/i.test(id)) {
-      id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-      localStorage.setItem("tt-id", id);
-    }
-    return id;
-  } catch {
-    return Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-  }
-}
-
 export function Rastreador() {
   const caminho = usePathname();
 
@@ -121,24 +107,9 @@ export function Rastreador() {
         dispositivo: dispositivo(),
         novo: visitanteNovoHoje(),
         novoNaPagina: novoNaPagina(caminho),
-        sessao: sessao(),
         erro404: Boolean(document.querySelector("[data-pagina-404]")),
       }),
     );
-  }, [caminho]);
-
-  // "Ainda estou aqui" a cada minuto enquanto a aba está aberta e à vista (para o Online agora).
-  useEffect(() => {
-    if (!caminho || caminho.startsWith("/admin") || naoContar()) return;
-    const avisar = () => {
-      if (document.visibilityState === "visible") enviar("/api/online/", { caminho, sessao: sessao() });
-    };
-    const t = setInterval(avisar, 60_000);
-    document.addEventListener("visibilitychange", avisar);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", avisar);
-    };
   }, [caminho]);
 
   // Tempo ativo na página: só conta com a aba à vista e a pessoa mexendo (rolar, tocar, teclar)

@@ -1,4 +1,4 @@
-import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, Redirecionamento, StatusPost, TipoPost, EventoDia } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, Post, PostResumo, Redirecionamento, StatusPost, TipoPost, EventoDia } from "../tipos";
 
 export interface FiltroLista {
   categoriaId?: number;
@@ -76,14 +76,12 @@ export interface Banco {
   listarNewsletter(): Promise<{ email: string; criadoEm: string }[]>;
 
   registrarAcesso(caminho: string, origem: string, dispositivo: string, novo: boolean, novoNaPagina: boolean): Promise<void>;
-  marcarOnline(sessao: string, caminho: string): Promise<void>;
   /** Soma segundos de leitura ativa na página; nova = primeira parte desta abertura. */
   registrarTempo(caminho: string, segundos: number, nova: boolean): Promise<void>;
   /** Conta um clique/uso. novo = 1ª vez hoje deste aparelho neste alvo; novoTipo = 1ª vez hoje no tipo. */
   registrarEvento(tipo: string, alvo: string, novo: boolean, novoTipo: boolean): Promise<void>;
   /** Totais por dia dos últimos N dias (contando hoje). */
   eventos(dias: number): Promise<EventoDia[]>;
-  onlineAgora(): Promise<OnlineAgora>;
   estatisticas(dias: number): Promise<Estatisticas>;
 
   enviarImagem(caminho: string, arquivo: Blob, tipo: string): Promise<string>;
