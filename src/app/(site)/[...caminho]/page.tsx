@@ -9,8 +9,9 @@ import { PaginaMateria } from "@/components/PaginaMateria";
 import { Anuncio } from "@/components/Anuncio";
 import { CabecalhoSecao, ListaPosts, Vazio } from "@/components/CartoesPost";
 
-// Cada página é gerada na primeira visita e guardada; o painel atualiza na hora quando a matéria é editada.
-export const revalidate = 300;
+// Cada página é gerada na primeira visita e guardada; o painel atualiza na hora quando a matéria é editada,
+// e o cron /api/cron/agendadas/ atualiza quando uma agendada entra no ar. Por isso pode ficar guardada 1 dia.
+export const revalidate = 86400;
 export const dynamicParams = true;
 export function generateStaticParams() {
   return [];

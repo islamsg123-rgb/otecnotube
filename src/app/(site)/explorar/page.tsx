@@ -8,7 +8,7 @@ import { VerMais } from "@/components/VerMais";
 import { imagemDoCurso, linkComOrigem } from "@/lib/cursos";
 
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const metadata: Metadata = { title: "Explorar editorias", alternates: { canonical: "/explorar/" } };
 
 const VISIVEIS = 6;

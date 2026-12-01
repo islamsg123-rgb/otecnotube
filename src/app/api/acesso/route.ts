@@ -1,5 +1,5 @@
 import { banco } from "@/lib/dados";
-import { contaComoVisita, limparCaminho, limparSessao } from "@/lib/contagem";
+import { contaComoVisita, limparCaminho } from "@/lib/contagem";
 
 const DISPOSITIVOS = ["celular", "tablet", "computador"];
 
@@ -12,10 +12,8 @@ export async function POST(req: Request) {
     const origem = String(d?.origem ?? "Direto").replace(/[^\p{L}\p{N} .\-]/gu, "").slice(0, 80) || "Direto";
     const dispositivo = DISPOSITIVOS.includes(d?.dispositivo) ? d.dispositivo : "computador";
     if (caminho) {
-      const sessao = limparSessao(d?.sessao);
       await Promise.all([
         banco.registrarAcesso(caminho, origem, dispositivo, d?.novo === true, d?.novoNaPagina === true),
-        sessao ? banco.marcarOnline(sessao, caminho) : null,
         d?.erro404 === true ? banco.registrar404(caminho, origem) : null,
       ]);
     }

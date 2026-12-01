@@ -5,7 +5,7 @@ import { CabecalhoSecao, Ranking, Vazio } from "@/components/CartoesPost";
 import { Anuncio } from "@/components/Anuncio";
 import { Newsletter } from "@/components/Newsletter";
 
-export const revalidate = 300;
+export const revalidate = 900;
 export const metadata: Metadata = { title: "Em alta: as mais lidas", alternates: { canonical: "/em-alta/" } };
 
 export default async function EmAlta() {

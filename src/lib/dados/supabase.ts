@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Banco } from "./banco";
-import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, OnlineAgora, Post, PostResumo, TipoPost } from "../tipos";
+import type { Categoria, Configuracoes, Erro404, Estatisticas, GanhoDia, Post, PostResumo, TipoPost } from "../tipos";
 import { urlSupabase } from "../supabase-url";
 
 let cliente: SupabaseClient | null = null;
@@ -313,9 +313,6 @@ export const bancoSupabase: Banco = {
   async registrarAcesso(caminho, origem, dispositivo, novo, novoNaPagina) {
     ok(await db().rpc("registrar_acesso", { p_caminho: caminho, p_origem: origem, p_dispositivo: dispositivo, p_novo: novo, p_novo_pagina: novoNaPagina }));
   },
-  async marcarOnline(sessao, caminho) {
-    ok(await db().rpc("marcar_online", { p_sessao: sessao, p_caminho: caminho }));
-  },
   async registrarTempo(caminho, segundos, nova) {
     ok(await db().rpc("registrar_tempo", { p_caminho: caminho, p_segundos: segundos, p_nova: nova }));
   },
@@ -327,10 +324,6 @@ export const bancoSupabase: Banco = {
     const r = await db().from("eventos").select("dia, tipo, alvo, cliques, pessoas").gte("dia", desde).limit(20000);
     if (r.error) return []; // tabela ainda não criada (migração 0007)
     return (r.data as Linha[]).map((l) => ({ dia: String(l.dia).slice(0, 10), tipo: l.tipo, alvo: l.alvo, cliques: Number(l.cliques), pessoas: Number(l.pessoas) }));
-  },
-  async onlineAgora() {
-    const r = ok(await db().rpc("online_agora")) as OnlineAgora;
-    return { total: Number(r?.total ?? 0), paginas: (r?.paginas ?? []).map((p) => ({ caminho: p.caminho, pessoas: Number(p.pessoas) })) };
   },
   async estatisticas(dias) {
     const r = ok(await db().rpc("estatisticas", { p_dias: dias })) as Estatisticas;

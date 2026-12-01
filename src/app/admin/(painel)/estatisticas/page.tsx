@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { banco } from "@/lib/dados";
-import { lerOnline } from "./acoes";
-import { OnlineAgora } from "./OnlineAgora";
 import { Expandir } from "./Expandir";
 
 export const metadata: Metadata = { title: "Estatísticas" };
@@ -68,10 +66,7 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
   const sp = await searchParams;
   const dias = PERIODOS.includes(Number(sp.dias)) ? Number(sp.dias) : 28;
   const e = await banco.estatisticas(dias);
-  const [titulos, online] = await Promise.all([
-    banco.titulosPorCaminhos([...new Set([...e.paginas, ...e.prendem].map((p) => p.caminho))]),
-    lerOnline(),
-  ]);
+  const titulos = await banco.titulosPorCaminhos([...new Set([...e.paginas, ...e.prendem].map((p) => p.caminho))]);
   const nomeDa = (caminho: string) => titulos.get(caminho) ?? NOMES_PAGINA[caminho] ?? caminho;
   const tempoMedio = media(e.tempo);
 
@@ -100,7 +95,6 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
           ))}
         </nav>
       </div>
-      <OnlineAgora inicial={online} />
 
       <details className="adm-cartao adm-como">
         <summary>Como estes números são contados</summary>
@@ -116,9 +110,6 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
           <li>
             <b>Tempo médio</b>: quanto tempo, em média, cada abertura de página ficou à vista com a pessoa lendo. Para de contar quando ela troca de aba ou fica 2 minutos
             sem rolar nem tocar na tela (assim, uma aba esquecida aberta não aumenta o número). Começou em 29/11/2026.
-          </li>
-          <li>
-            <b>Online agora</b>: aparelhos com o site aberto e à vista nos últimos 3 minutos (o site avisa a cada minuto).
           </li>
           <li>
             <b>Fica de fora</b>: robôs do Google e de outros buscadores, ferramentas de teste, páginas que o navegador pré-carrega sem a pessoa abrir, o endereço de teste da

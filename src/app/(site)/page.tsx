@@ -4,7 +4,7 @@ import { ID_ORG, SITE } from "@/lib/site";
 import { configuracoes } from "@/lib/dados";
 import { organizacao } from "@/lib/dados-estruturados";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
