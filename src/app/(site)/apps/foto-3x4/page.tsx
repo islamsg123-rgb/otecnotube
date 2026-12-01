@@ -73,9 +73,7 @@ export default function PaginaFoto() {
           <h1>Foto 3x4 pelo celular</h1>
           <p>Tire uma selfie ou escolha uma foto. O app recorta no tamanho certo, centraliza o rosto e deixa o fundo branco. Depois é só baixar a folha e imprimir. Grátis e sem cadastro.</p>
         </header>
-        <Anuncio posicao="topo_lista" horizontal />
-
-        <FotoDocumento parte={0} anuncio={<Anuncio posicao="topo_lista" />} />
+        <Anuncio posicao="topo_lista" />
 
         <section className="prose cvg-texto">
           <h2>Como tirar uma boa foto 3x4 no celular</h2>
@@ -92,11 +90,21 @@ export default function PaginaFoto() {
             <li><b>5x7 cm</b>: alguns documentos e fichas de cadastro.</li>
             <li><b>5x5 cm (2x2 polegadas)</b>: visto americano.</li>
           </ul>
+        </section>
+        <Anuncio posicao="topo_lista" />
+        <section className="prose cvg-texto">
           <h2>Como imprimir a folha de fotos</h2>
           <p>
             Baixe a folha 10x15 e mande pelo WhatsApp ou leve no pendrive até uma farmácia, papelaria ou gráfica. Peça uma impressão de foto 10x15 em papel fotográfico, sem
             cortar e sem ajustar ao papel, para as fotos saírem no tamanho exato. Em casa, imprima a folha A4 em 100% (tamanho real) e recorte nas linhas.
           </p>
+        </section>
+
+        <h2 className="cvg-chamada" id="app">Faça sua foto agora</h2>
+        <Anuncio posicao="topo_lista" horizontal />
+        <FotoDocumento parte={0} />
+
+        <section className="prose cvg-texto">
           <h2>Perguntas frequentes</h2>
           {PERGUNTAS.map((q) => (
             <details key={q.p} className="cvg-faq">
