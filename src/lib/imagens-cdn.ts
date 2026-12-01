@@ -22,7 +22,10 @@ export async function entregarImagem(caminho: string[], pedido?: Request): Promi
   const url = `${origem()}/storage/v1/object/public/imagens/${partes.map(encodeURIComponent).join("/")}`;
   let r: Response;
   try {
-    r = await fetch(url, { cache: "no-store" });
+    // Guarda a original no cache de dados da Vercel (compartilhado entre regiões): assim cada imagem sai do
+    // Supabase uma vez só, mesmo quando a CDN de uma região ainda não tem aquela largura (?w=).
+    // Arquivos acima de ~2 MB não entram nesse cache e continuam vindo do Supabase.
+    r = await fetch(url, { next: { revalidate: 31536000, tags: ["imagens"] } });
   } catch {
     return new Response("Imagem indisponível", { status: 502, headers: { "Cache-Control": "no-store" } });
   }
