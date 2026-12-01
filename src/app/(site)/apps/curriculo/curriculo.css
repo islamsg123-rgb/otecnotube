@@ -150,3 +150,4 @@
   .cv-impressao { display: block !important; }
   .cv-impressao .cv-folha { width: 210mm; min-height: 297mm; box-shadow: none; }
 }
+.cvg-chamada { font-size: clamp(20px, 4vw, 26px); line-height: 1.2; margin: 10px 0 0; scroll-margin-top: 90px; }

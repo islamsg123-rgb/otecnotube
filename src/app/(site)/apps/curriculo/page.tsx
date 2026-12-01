@@ -73,9 +73,7 @@ export default function PaginaCurriculo() {
           <h1>{TITULO}</h1>
           <p>Escreva do seu jeito, como se estivesse contando para alguém. A inteligência artificial deixa o texto profissional, você escolhe o modelo e baixa o PDF. Sem cadastro.</p>
         </header>
-        <Anuncio posicao="topo_lista" horizontal />
-
-        <GeradorCurriculo anuncio={<Anuncio posicao="topo_lista" />} />
+        <Anuncio posicao="topo_lista" />
 
         <section className="prose cvg-texto">
           <h2>Como fazer um bom currículo</h2>
@@ -95,6 +93,9 @@ export default function PaginaCurriculo() {
             Sem experiência, o que conta são os estudos, os cursos e o que você já fez fora do emprego formal: ajudar em comércio da família, trabalho voluntário, bicos,
             projetos da escola. Coloque isso com verbos de ação e destaque habilidades como pontualidade, atendimento, informática básica e vontade de aprender.
           </p>
+        </section>
+        <Anuncio posicao="topo_lista" />
+        <section className="prose cvg-texto">
           <h2>O que não colocar no currículo</h2>
           <ul>
             <li>Documentos como RG, CPF e número da carteira de trabalho: isso só é pedido na contratação.</li>
@@ -102,6 +103,13 @@ export default function PaginaCurriculo() {
             <li>Pretensão salarial, se o anúncio não pedir.</li>
             <li>Experiências muito antigas e sem relação com a vaga.</li>
           </ul>
+        </section>
+
+        <h2 className="cvg-chamada" id="app">Monte seu currículo agora</h2>
+        <Anuncio posicao="topo_lista" horizontal />
+        <GeradorCurriculo />
+
+        <section className="prose cvg-texto">
           <h2>Perguntas frequentes</h2>
           {PERGUNTAS.map((q) => (
             <details key={q.p} className="cvg-faq">
