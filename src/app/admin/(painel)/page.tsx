@@ -30,7 +30,7 @@ export default async function VisaoGeral() {
     banco.estatisticas(7),
     banco.estatisticas(2),
     estadoAdsense(),
-    destaquesDoTopo(30),
+    destaquesDoTopo(5),
     banco.listarAdmin({ status: "publicado", limite: 500 }),
     banco.erros404(7, 5).catch(() => []),
   ]);
@@ -110,7 +110,7 @@ export default async function VisaoGeral() {
             <IconeAdm nome="nova" /> Nova matéria
           </Link>
           <Link href="/admin/inicio/" className="adm-btn sec">
-            Ordenar destaques
+            Fixar no slide
           </Link>
           <Link href="/admin/configuracoes/#videos" className="adm-btn sec">
             Vídeos
@@ -240,10 +240,10 @@ export default async function VisaoGeral() {
         </div>
         <div className="adm-cartao">
           <div className="adm-cab">
-            <h2>Em alta, mas fora dos destaques</h2>
-            <Link href="/admin/inicio/">Pôr nos destaques →</Link>
+            <h2>Em alta, mas fora do slide</h2>
+            <Link href="/admin/inicio/">Fixar no slide →</Link>
           </div>
-          <p className="adm-dica">Matérias muito lidas hoje e ontem que não estão no topo da página inicial.</p>
+          <p className="adm-dica">Matérias muito lidas hoje e ontem que não estão no slide da página inicial agora.</p>
           <ul className="adm-mini-lista">
             {foraDosDestaques.map((p, i) => (
               <li key={p.caminho}>
@@ -254,7 +254,7 @@ export default async function VisaoGeral() {
                 <b>{n(p.visualizacoes)}</b>
               </li>
             ))}
-            {!foraDosDestaques.length && <li className="adm-dica">Nenhuma agora: as mais lidas já estão nos destaques.</li>}
+            {!foraDosDestaques.length && <li className="adm-dica">Nenhuma agora: as mais lidas já estão no slide.</li>}
           </ul>
         </div>
       </div>

@@ -39,10 +39,17 @@ function naOrdem<T extends { id: number }>(posts: T[], ordem: number[], marcada:
   return [...marcadas, ...posts.filter((p) => !marcada(p))];
 }
 
-/** Destaques do topo da página inicial, na ordem escolhida no painel. */
-export async function destaquesDoTopo(limite = 5) {
+/** Matérias fixadas no slide da página inicial (Painel › Página inicial), na ordem escolhida. */
+export async function destaquesFixados(limite = 30) {
   const [config, { posts }] = await Promise.all([configuracoes(), banco.listarPublicados({ destaque: true, limite: 30 })]);
   return naOrdem(posts, config.ordemDestaques ?? [], () => true).slice(0, limite);
+}
+
+/** Slide do topo da página inicial: as fixadas primeiro e, completando, as últimas matérias publicadas (sem repetir). */
+export async function destaquesDoTopo(limite = 5) {
+  const [fixadas, { posts: recentes }] = await Promise.all([destaquesFixados(limite), banco.listarPublicados({ limite: limite * 2 })]);
+  const ids = new Set(fixadas.map((p) => p.id));
+  return [...fixadas, ...recentes.filter((p) => !ids.has(p.id))].slice(0, limite);
 }
 
 /** Mais lidas, com as marcadas "em alta" no topo e na ordem escolhida no painel. */
