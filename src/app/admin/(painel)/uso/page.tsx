@@ -5,7 +5,7 @@ import { diaSP } from "@/lib/contas-ganhos";
 import { Grafico } from "@/components/admin/Grafico";
 import { ETAPAS_APPS } from "@/lib/eventos";
 import type { EventoDia } from "@/lib/tipos";
-import { lerLinkInstagram } from "@/lib/instagram";
+import { videosDoCanal } from "@/lib/youtube";
 import { Expandir } from "../estatisticas/Expandir";
 
 export const metadata: Metadata = { title: "Cliques e uso" };
@@ -103,16 +103,14 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
   // Vídeos
   const videos = somar(atual, "video");
   const videosAntes = somar(antes, "video");
-  const instagram = somar(atual, "video_ig");
+  const youtube = somar(atual, "video_yt");
   const naAbaVideos = pessoasNaPagina("/videos/");
-  const ordemReels = new Map((config.instagramVideos ?? []).map((u, i) => [lerLinkInstagram(u)?.codigo ?? "", i + 1]));
-  const nomeReel = (codigo: string) => {
-    const leg = config.instagramLegendas?.[codigo]?.split("\n").find((l) => l.trim());
-    const pos = ordemReels.get(codigo);
-    return leg ? leg.slice(0, 70) : pos ? `Vídeo ${pos} da lista` : `Vídeo ${codigo}`;
-  };
+  // Nome do vídeo: título do YouTube (últimos vídeos do canal); os de antes eram Reels do Instagram.
+  const titulos = new Map((await videosDoCanal(config.youtubeCanalId, "2000-01-01")).map((v) => [v.id, v.titulo]));
+  const nomeReel = (codigo: string) => titulos.get(codigo)?.slice(0, 70) ?? `Vídeo ${codigo}`;
+  const linkVideo = (codigo: string) => (titulos.has(codigo) ? `https://www.youtube.com/watch?v=${codigo}` : `https://www.instagram.com/reel/${codigo}/`);
   const reels = porAlvo(atual, "video");
-  const igPorReel = new Map(porAlvo(atual, "video_ig").map((r) => [r.alvo, r]));
+  const igPorReel = new Map(porAlvo(atual, "video_yt").map((r) => [r.alvo, r]));
 
   return (
     <>
@@ -140,7 +138,7 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
             <b>Apps</b>: quem abriu cada app, quem chegou na parte principal (usar a IA no currículo, enviar a foto no 3x4) e quem baixou o resultado.
           </li>
           <li>
-            <b>Vídeos</b>: cada vídeo que aparece na tela cheia (o que a pessoa tocou e os que ela arrastou para ver). O Instagram não informa se o vídeo foi visto até o fim.
+            <b>Vídeos</b>: cada vídeo que aparece na tela cheia (o que a pessoa tocou e os que ela arrastou para ver). O YouTube não informa ao site se o vídeo foi visto até o fim.
           </li>
           <li>Fica de fora o mesmo que nas Estatísticas: robôs, testes e você e a equipe. Nada pessoal é guardado. Começou em 29/11/2026.</li>
         </ul>
@@ -279,9 +277,9 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
             <small className="adm-var">{n(videos.cliques)} no total</small>
           </div>
           <div className="adm-cartao">
-            <small>Foram para o Instagram</small>
-            <strong>{n(instagram.pessoas)}</strong>
-            <small className="adm-var">{n(instagram.cliques)} {instagram.cliques === 1 ? "clique" : "cliques"} em “Abrir no Instagram” ou no perfil</small>
+            <small>Foram para o YouTube</small>
+            <strong>{n(youtube.pessoas)}</strong>
+            <small className="adm-var">{n(youtube.cliques)} {youtube.cliques === 1 ? "clique" : "cliques"} em “Abrir no YouTube”</small>
           </div>
         </div>
         <div className="adm-duas">
@@ -300,12 +298,12 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
                 const ig = igPorReel.get(r.alvo);
                 return {
                   nome: (
-                    <a href={`https://www.instagram.com/reel/${r.alvo}/`} target="_blank" rel="noopener" className="adm-link">
+                    <a href={linkVideo(r.alvo)} target="_blank" rel="noopener" className="adm-link">
                       {nomeReel(r.alvo)}
                     </a>
                   ),
                   valor: r.pessoas,
-                  extra: `${n(r.cliques)} ${r.cliques === 1 ? "vez" : "vezes"} na tela${ig ? ` · ${n(ig.pessoas)} foram ao Instagram` : ""}`,
+                  extra: `${n(r.cliques)} ${r.cliques === 1 ? "vez" : "vezes"} na tela${ig ? ` · ${n(ig.pessoas)} foram ao YouTube` : ""}`,
                 };
               })}
             />

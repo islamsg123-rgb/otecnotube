@@ -1,5 +1,5 @@
 /** Tipos de clique/uso contados no painel (Painel › Cliques e uso). */
-export const TIPOS_EVENTO = ["tecpro", "app", "video", "video_ig"] as const;
+export const TIPOS_EVENTO = ["tecpro", "app", "video", "video_ig", "video_yt"] as const;
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 
 /** Etapas de cada app, na ordem do funil (alvo = "app:etapa"). */

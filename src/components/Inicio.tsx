@@ -62,7 +62,7 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
   const [destaques, recentes, videos] = await Promise.all([
     destaquesDoTopo(5).then((posts) => ({ posts })),
     banco.listarPublicados({ limite: POR_PAGINA + INICIO_CAPA }),
-    videosDoCanal(config.youtubeCanalId),
+    videosDoCanal(config.youtubeCanalId, config.youtubeDesde),
   ]);
   if (!recentes.posts.length) return <Vazio titulo="Nenhuma matéria publicada ainda" texto="Publique a primeira pelo painel." icone="news" />;
 
