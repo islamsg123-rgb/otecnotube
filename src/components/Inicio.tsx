@@ -7,6 +7,8 @@ import { Newsletter } from "./Newsletter";
 import { CartaoVideo } from "./Videos";
 
 export const POR_PAGINA = 12;
+/** Quantas matérias recentes a 1ª página mostra antes da lista paginada (slide de 5 + 3 menores). */
+const INICIO_CAPA = 8;
 
 export async function Lateral() {
   const cats = new Map((await categorias()).map((c) => [c.id, c]));
@@ -42,14 +44,14 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
   const cats = new Map(listaCats.map((c) => [c.id, c]));
 
   if (pagina > 1) {
-    const { posts, total } = await banco.listarPublicados({ limite: POR_PAGINA, deslocamento: (pagina - 1) * POR_PAGINA + 6 });
+    const { posts, total } = await banco.listarPublicados({ limite: POR_PAGINA, deslocamento: (pagina - 1) * POR_PAGINA + INICIO_CAPA });
     return (
       <div className="layout two">
         <div className="col">
           <section>
             <CabecalhoSecao titulo={`Últimas notícias · página ${pagina}`} h1 />
             {posts.length ? <ListaPosts posts={posts} cats={cats} anuncio={<Anuncio posicao="feed" />} /> : <Vazio titulo="Nada por aqui" texto="Essa página não tem matérias." />}
-            <Paginacao pagina={pagina} total={Math.max(0, total - 6)} base="/" />
+            <Paginacao pagina={pagina} total={Math.max(0, total - INICIO_CAPA)} base="/" />
           </section>
         </div>
         <Lateral />
@@ -59,16 +61,18 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
 
   const [destaques, recentes, videos] = await Promise.all([
     destaquesDoTopo(5).then((posts) => ({ posts })),
-    banco.listarPublicados({ limite: POR_PAGINA + 6 }),
+    banco.listarPublicados({ limite: POR_PAGINA + INICIO_CAPA }),
     videosDoCanal(config.youtubeCanalId),
   ]);
   if (!recentes.posts.length) return <Vazio titulo="Nenhuma matéria publicada ainda" texto="Publique a primeira pelo painel." icone="news" />;
 
-  const hero = destaques.posts.length ? destaques.posts : recentes.posts.slice(0, 3);
+  // Slide: fixadas no painel + últimas publicadas (5 no total). Abaixo dele, o resto das recentes,
+  // até a matéria nº POR_PAGINA + INICIO_CAPA; a página 2 continua exatamente dali.
+  const hero = destaques.posts.length ? destaques.posts : recentes.posts.slice(0, 5);
   const heroIds = new Set(hero.map((p) => p.id));
   const resto = recentes.posts.filter((p) => !heroIds.has(p.id));
   const trio = resto.slice(0, 3);
-  const lista = resto.slice(3, 3 + POR_PAGINA);
+  const lista = resto.slice(3);
 
   return (
     <div className="layout two">
@@ -86,7 +90,7 @@ export async function Inicio({ pagina = 1 }: { pagina?: number }) {
         <section>
           <CabecalhoSecao titulo="Últimas notícias" />
           <ListaPosts posts={lista} cats={cats} anuncio={<Anuncio posicao="feed" />} />
-          <Paginacao pagina={1} total={Math.max(0, recentes.total - 6)} base="/" />
+          <Paginacao pagina={1} total={Math.max(0, recentes.total - INICIO_CAPA)} base="/" />
         </section>
         {videos.length > 0 && (
           <section>

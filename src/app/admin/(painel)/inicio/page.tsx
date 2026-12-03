@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { banco, destaquesDoTopo, emAlta } from "@/lib/dados";
+import { banco, destaquesFixados, emAlta } from "@/lib/dados";
 import { ListaOrdenavel, type ItemOrdem } from "@/components/admin/ListaOrdenavel";
 import { dataHora } from "@/lib/formatar";
 import type { PostResumo } from "@/lib/tipos";
@@ -13,7 +13,7 @@ const item = (p: PostResumo): ItemOrdem => ({ id: p.id, titulo: p.titulo, sub: `
 export default async function PaginaInicial({ searchParams }: { searchParams: Promise<{ salvo?: string }> }) {
   const [sp, destaques, alta, recentes] = await Promise.all([
     searchParams,
-    destaquesDoTopo(30),
+    destaquesFixados(30),
     emAlta(1, 30),
     banco.listarAdmin({ status: "publicado", limite: 200 }),
   ]);
@@ -29,11 +29,12 @@ export default async function PaginaInicial({ searchParams }: { searchParams: Pr
       {sp.salvo && <p className="adm-ok">Salvo! Já está valendo no site.</p>}
       <form action={salvarPaginaInicial} className="adm-form">
         <fieldset>
-          <legend>Destaques do topo (carrossel)</legend>
+          <legend>Slide do topo (carrossel)</legend>
           <p className="adm-dica">
-            Aparecem os 5 primeiros, nesta ordem. Sem nenhum destaque, o carrossel mostra as 3 matérias mais recentes.
+            O slide mostra 5 matérias e se atualiza sozinho com as últimas publicadas. Se quiser segurar alguma matéria lá, fixe aqui: as
+            fixadas entram primeiro, nesta ordem, e as últimas publicadas completam o resto. Com 5 fixadas, o slide deixa de mudar sozinho.
           </p>
-          <ListaOrdenavel nome="destaques" comRemover itens={destaques.map(item)} adicionaveis={candidatas} textoVazio="Nenhum destaque escolhido." />
+          <ListaOrdenavel nome="destaques" comRemover itens={destaques.map(item)} adicionaveis={candidatas} textoVazio="Nenhuma fixada: o slide mostra as 5 últimas matérias publicadas." />
         </fieldset>
         <fieldset>
           <legend>Em alta (fixadas no topo do ranking)</legend>
