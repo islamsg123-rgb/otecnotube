@@ -69,6 +69,8 @@ export interface Configuracoes {
   /** Texto extra do ads.txt (outras redes). A linha do AdSense é gerada sozinha. */
   adsTxtExtra: string;
   youtubeCanalId: string;
+  /** A aba Vídeos só mostra vídeos do YouTube publicados a partir deste dia (AAAA-MM-DD). */
+  youtubeDesde: string;
   /** Links de Reels/posts do Instagram que aparecem na aba Vídeos, na ordem colada. */
   instagramVideos: string[];
   /** Usuário do Instagram (sem @) mostrado em cima da legenda na tela cheia. */
@@ -140,7 +142,8 @@ export const CONFIG_PADRAO: Configuracoes = {
   },
   adsenseFeedLayoutKey: "-fb+5w+4e-db+86",
   adsTxtExtra: "",
-  youtubeCanalId: "",
+  youtubeCanalId: "UCY_xadtZDqFtUfd5LGsJLvw",
+  youtubeDesde: "2026-12-03",
   instagramVideos: [],
   instagramUsuario: "",
   instagramFoto: "",

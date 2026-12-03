@@ -11,7 +11,6 @@ import { gerarCaminho, normalizarCaminho, slugificar } from "@/lib/permalink";
 import { chaveRedator, POSICOES_ANUNCIO, type Configuracoes, type Post } from "@/lib/tipos";
 import { importarWxr, type ResultadoImportacao } from "@/lib/wordpress/importar";
 import { criarCopiadorDeImagens } from "@/lib/wordpress/imagens";
-import { lerLinkInstagram, limparLinksInstagram } from "@/lib/instagram";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ouNulo = (s: string) => s || null;
@@ -304,9 +303,8 @@ export async function salvarConfiguracoes(f: FormData) {
     adsTxtExtra: String(f.get("adsTxtExtra") ?? "").slice(0, 5000),
     youtubeCanalId: txt(f, "youtubeCanalId"),
     googleTag: txt(f, "googleTag").replace(/[^\w-]/g, "").toUpperCase().slice(0, 30),
-    instagramVideos: limparLinksInstagram(String(f.get("instagramVideos") ?? "")),
+    youtubeDesde: /^\d{4}-\d{2}-\d{2}$/.test(txt(f, "youtubeDesde")) ? txt(f, "youtubeDesde") : "2026-12-03",
     instagramUsuario: txt(f, "instagramUsuario").replace(/^@/, "").replace(/[^\w.]/g, "").slice(0, 30),
-    instagramLegendas: {},
     mostrarTicker: f.get("mostrarTicker") === "on",
     sobreTexto: String(f.get("sobreTexto") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 5000),
     principiosTexto: String(f.get("principiosTexto") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 5000),
@@ -317,12 +315,6 @@ export async function salvarConfiguracoes(f: FormData) {
       .filter((u) => /^https:\/\/[^\s]+$/.test(u))
       .slice(0, 10),
   };
-  // Legendas: só dos vídeos que continuam na lista.
-  for (const url of c.instagramVideos ?? []) {
-    const v = lerLinkInstagram(url);
-    const leg = v ? String(f.get(`legenda_${v.codigo}`) ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2200) : "";
-    if (v && leg) c.instagramLegendas![v.codigo] = leg;
-  }
   // Cursos gratuitos do Explorar (parceria Tecpro).
   const https = (u: string) => (/^https:\/\/[^\s"'<>]+$/.test(u) ? u : "");
   c.mostrarCursos = f.get("mostrarCursos") === "on";
@@ -338,9 +330,6 @@ export async function salvarConfiguracoes(f: FormData) {
     if (arq instanceof File && arq.size > 0) imagem = await guardarImagem(arq, "cursos", nome);
     c.cursos.push({ nome, url, imagem, horas: txt(f, `curso_horas_${i}`).slice(0, 12) });
   }
-  const foto = f.get("instagramFoto");
-  if (foto instanceof File && foto.size > 0) c.instagramFoto = await guardarImagem(foto, "instagram", "perfil");
-  else if (f.get("instagramFotoRemover") === "on") c.instagramFoto = "";
   await banco.salvarConfiguracoes(c);
   atualizarSite();
   revalidatePath("/ads.txt");

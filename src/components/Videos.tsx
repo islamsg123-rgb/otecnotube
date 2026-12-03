@@ -1,9 +1,11 @@
+import Link from "next/link";
 import type { Video } from "@/lib/youtube";
 import { Triangulo } from "./Icones";
 
+/** Cartão da página inicial: abre o vídeo dentro do site, na aba Vídeos. */
 export function CartaoVideo({ v }: { v: Video }) {
   return (
-    <a href={v.url} target="_blank" rel="noopener" className="mini vid">
+    <Link href={`/videos/?v=${v.id}`} className="mini vid">
       <div className="thumb">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={v.thumb} alt="" loading="lazy" decoding="async" />
@@ -12,8 +14,8 @@ export function CartaoVideo({ v }: { v: Video }) {
         </span>
       </div>
       <h3>{v.titulo}</h3>
-    </a>
+    </Link>
   );
 }
 
-export { GradeReels } from "./PlayerInstagram";
+export { GradeVideos } from "./PlayerYoutube";

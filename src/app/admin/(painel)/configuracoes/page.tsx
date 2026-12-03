@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { configuracoes } from "@/lib/dados";
 import { ESTRUTURAS_COMUNS } from "@/lib/permalink";
 import { salvarConfiguracoes } from "../acoes";
-import { lerLinkInstagram, type VideoInstagram } from "@/lib/instagram";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -19,7 +18,6 @@ const NOMES_POSICAO = {
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ salvo?: string }> }) {
   const [c, sp] = await Promise.all([configuracoes(), searchParams]);
   const comum = ESTRUTURAS_COMUNS.some((e) => e.valor === c.permalink);
-  const reels = (c.instagramVideos ?? []).map(lerLinkInstagram).filter(Boolean) as VideoInstagram[];
   return (
     <>
       <div className="adm-topo">
@@ -125,42 +123,24 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           <legend>Vídeos e topo</legend>
           <label>
             ID do canal do YouTube (começa com UC…)
-            <input name="youtubeCanalId" defaultValue={c.youtubeCanalId} placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" />
+            <input name="youtubeCanalId" defaultValue={c.youtubeCanalId} placeholder="UCY_xadtZDqFtUfd5LGsJLvw" />
           </label>
           <label>
-            Vídeos do Instagram (cole um link por linha; o de cima aparece primeiro)
-            <textarea name="instagramVideos" rows={5} defaultValue={(c.instagramVideos ?? []).join("\n")} placeholder="https://www.instagram.com/reel/..." />
+            Mostrar vídeos publicados a partir de
+            <input type="date" name="youtubeDesde" defaultValue={c.youtubeDesde} />
           </label>
-          <p className="adm-dica">No Instagram, toque nos três pontinhos do Reel › Copiar link. Para tirar um vídeo, é só apagar a linha.</p>
-          <div className="adm-linha">
-            <label>
-              Usuário do Instagram (aparece na tela cheia)
-              <input name="instagramUsuario" defaultValue={c.instagramUsuario ?? ""} placeholder="seuusuario" />
-            </label>
-            <label>
-              Foto do perfil {c.instagramFoto ? "(enviar outra para trocar)" : ""}
-              <input type="file" name="instagramFoto" accept="image/jpeg,image/png,image/webp" />
-            </label>
-          </div>
-          {c.instagramFoto && (
-            <label className="adm-check">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.instagramFoto} alt="" width={40} height={40} style={{ borderRadius: "50%", objectFit: "cover" }} />
-              <input type="checkbox" name="instagramFotoRemover" /> Tirar a foto
-            </label>
-          )}
-          {reels.length > 0 && (
-            <details>
-              <summary>Legendas dos vídeos ({reels.filter((v) => c.instagramLegendas?.[v.codigo]).length} de {reels.length} preenchidas)</summary>
-              <p className="adm-dica">A legenda aparece embaixo do vídeo na tela cheia. Copie do Instagram e cole aqui. Vídeo novo: salve o link primeiro e a caixa dele aparece aqui.</p>
-              {reels.map((v, i) => (
-                <label key={v.codigo}>
-                  {i + 1}. <a href={v.url} target="_blank" rel="noopener">{v.url}</a>
-                  <textarea name={`legenda_${v.codigo}`} rows={3} defaultValue={c.instagramLegendas?.[v.codigo] ?? ""} />
-                </label>
-              ))}
-            </details>
-          )}
+          <p className="adm-dica">
+            A aba{" "}
+            <a href="/videos/" target="_blank" className="adm-link">
+              Vídeos
+            </a>{" "}
+            puxa sozinha os vídeos novos do canal (em até uns 15 a 20 minutos depois de publicar) e mostra sempre os 10 mais recentes: entra um novo, sai o mais antigo.
+            Vídeos de antes da data acima não aparecem.
+          </p>
+          <label>
+            Usuário do Instagram (aparece na página Sobre)
+            <input name="instagramUsuario" defaultValue={c.instagramUsuario ?? ""} placeholder="seuusuario" />
+          </label>
           <label className="adm-check">
             <input type="checkbox" name="mostrarTicker" defaultChecked={c.mostrarTicker} /> Mostrar a faixa laranja “Agora” com as últimas notícias
           </label>
