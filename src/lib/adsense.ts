@@ -240,8 +240,8 @@ function datasDoPeriodo(p: PeriodoPaginas) {
 }
 
 /** Pede ao AdSense quanto cada endereço rendeu num período (relatório "por URL"). */
-async function relatorioPaginas(acesso: string, conta: string, periodo: PeriodoPaginas) {
-  const { ini, fim } = datasDoPeriodo(periodo);
+async function relatorioPaginas(acesso: string, conta: string, periodo: PeriodoPaginas | { ini: ReturnType<typeof partes>; fim: ReturnType<typeof partes> }) {
+  const { ini, fim } = typeof periodo === "string" ? datasDoPeriodo(periodo) : periodo;
   const pedir = (metricas: string[]) => {
     const q = new URLSearchParams({
       dateRange: "CUSTOM",
@@ -305,4 +305,31 @@ export async function ganhosPorPagina(periodo: PeriodoPaginas): Promise<GanhosPo
   // Formato antigo (só 28 dias), até a próxima atualização.
   if (periodo === "28" && Array.isArray(v.paginas) && v.de && v.ate) return { de: v.de, ate: v.ate, moeda: v.moeda, atualizadoEm: v.atualizadoEm, paginas: v.paginas };
   return null;
+}
+
+/**
+ * Ganhos por página de um intervalo escolhido no painel (data personalizada): pergunta ao AdSense na hora.
+ * Guarda a resposta por 1 hora para não repetir a consulta a cada clique.
+ */
+const cacheIntervalo = new Map<string, { em: number; valor: GanhosPorPagina }>();
+export async function ganhosPorPaginaIntervalo(de: string, ate: string): Promise<GanhosPorPagina | null> {
+  const chave = `${de}|${ate}`;
+  const guardado = cacheIntervalo.get(chave);
+  if (guardado && Date.now() - guardado.em < 3600_000) return guardado.valor;
+  if (!configurado()) return null;
+  const g = await lerGuardado().catch(() => ({}) as Guardado);
+  if (!g.token || !g.conta) return null;
+  try {
+    const { access_token } = await pedirToken({ refresh_token: decifrar(g.token), grant_type: "refresh_token" });
+    const d = (t: string) => {
+      const [y, m, dia] = t.split("-").map(Number);
+      return { y, m, dia };
+    };
+    const r = await relatorioPaginas(access_token!, g.conta, { ini: d(de), fim: d(ate) });
+    const valor = { ...r, atualizadoEm: new Date().toISOString() };
+    cacheIntervalo.set(chave, { em: Date.now(), valor });
+    return valor;
+  } catch {
+    return null;
+  }
 }

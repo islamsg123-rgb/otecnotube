@@ -8,7 +8,7 @@ export interface PontoLinha {
 
 const rotulo = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
-export function GraficoLinha({ pontos, altura = 170 }: { pontos: PontoLinha[]; altura?: number }) {
+export function GraficoLinha({ pontos, altura = 170, verde = false }: { pontos: PontoLinha[]; altura?: number; verde?: boolean }) {
   const max = Math.max(1, ...pontos.map((p) => p.valor)) * 1.1;
   const qtd = pontos.length;
   // Os pontos ficam no centro de cada "fatia", para o rótulo de data ficar embaixo de cada um.
@@ -19,7 +19,7 @@ export function GraficoLinha({ pontos, altura = 170 }: { pontos: PontoLinha[]; a
   const passo = qtd <= 7 ? 1 : qtd <= 31 ? 7 : 15;
 
   return (
-    <div className={`adm-grafico-linha ${qtd > 14 ? "denso" : ""}`}>
+    <div className={`adm-grafico-linha ${qtd > 14 ? "denso" : ""} ${verde ? "verde" : ""}`}>
       <div className="area" style={{ height: altura }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {[25, 50, 75].map((g) => (

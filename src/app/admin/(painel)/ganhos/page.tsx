@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { banco, categorias, configuracoes } from "@/lib/dados";
-import Link from "next/link";
-import { estadoAdsense, ganhosPorPagina, PERIODOS_PAGINAS, type PeriodoPaginas } from "@/lib/adsense";
+import { estadoAdsense, ganhosPorPagina, ganhosPorPaginaIntervalo } from "@/lib/adsense";
 import { classificarPagina, type TipoPagina } from "@/lib/tipo-pagina";
 import { Expandir } from "../estatisticas/Expandir";
-import { diaSP, dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
+import { dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
 import { dataHora } from "@/lib/formatar";
-import { Grafico } from "@/components/admin/Grafico";
+import { GraficoLinha } from "@/components/admin/GraficoLinha";
+import { FiltroPeriodo } from "@/components/admin/FiltroPeriodo";
+import { estatisticasDoPeriodo } from "@/lib/estatisticas-periodo";
+import { diaSP, diasDoGrafico, diasEntre, lerPeriodo, listaDias, rotuloDia as rotuloCurto } from "@/lib/periodo-painel";
+import type { GanhoDia } from "@/lib/tipos";
 import { atualizarGanhos, desconectarAdsense } from "./acoes";
 
 export const metadata: Metadata = { title: "Ganhos" };
@@ -30,7 +33,7 @@ function Comparacao({ agora, antes, moeda }: { agora: number; antes: number; moe
   );
 }
 
-export default async function PaginaGanhos({ searchParams }: { searchParams: Promise<{ erro?: string; conectado?: string; atualizado?: string; desconectado?: string; periodo?: string }> }) {
+export default async function PaginaGanhos({ searchParams }: { searchParams: Promise<{ erro?: string; conectado?: string; atualizado?: string; desconectado?: string; periodo?: string; p?: string; de?: string; ate?: string }> }) {
   const sp = await searchParams;
   const estado = await estadoAdsense();
   const aviso = sp.erro ? (ERROS[sp.erro] ?? sp.erro) : null;
@@ -80,17 +83,33 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
     );
   }
 
-  const periodo: PeriodoPaginas = PERIODOS_PAGINAS.find((p) => p.id === sp.periodo)?.id ?? "28";
-  const nomePeriodo = PERIODOS_PAGINAS.find((p) => p.id === periodo)!.nome;
-  // Para a estimativa (só enquanto não há o relatório do AdSense): dias contados pelo site. "Ontem" não tem estimativa.
-  const diasSite = periodo === "hoje" ? 1 : periodo === "7" ? 7 : periodo === "mes" ? Number(diaSP(0).slice(8, 10)) : periodo === "ontem" ? 0 : 28;
-  const [lista, reais, config, cats] = await Promise.all([banco.ganhos(90), ganhosPorPagina(periodo), configuracoes(), categorias()]);
-  const est = reais || !diasSite ? { paginas: [] as { caminho: string; visualizacoes: number }[] } : await banco.estatisticas(diasSite);
+  const periodo = lerPeriodo(sp);
+  const hoje = diaSP(0);
+  const g = diasDoGrafico(periodo);
+  const desde = g.de < periodo.de ? g.de : periodo.de;
+  const [lista, reais, config, cats] = await Promise.all([
+    banco.ganhos(Math.max(90, diasEntre(desde, hoje) + 1)),
+    periodo.id === "personalizado" ? ganhosPorPaginaIntervalo(periodo.de, periodo.ate) : ganhosPorPagina(periodo.id),
+    configuracoes(),
+    categorias(),
+  ]);
   const r = resumirGanhos(lista);
+  const porDia = new Map(lista.map((d) => [d.dia, d]));
+  const vazio = (dia: string): GanhoDia => ({ dia, ganhos: 0, visualizacoes: 0, impressoes: 0, cliques: 0, moeda: r.moeda });
+  const serie = listaDias(g.de, g.ate).map((d) => porDia.get(d) ?? vazio(d));
+  const doPeriodo = listaDias(periodo.de, periodo.ate).map((d) => porDia.get(d) ?? vazio(d));
+  const somaPeriodo = doPeriodo.reduce((a, d) => ({ ganhos: a.ganhos + d.ganhos, visualizacoes: a.visualizacoes + d.visualizacoes, cliques: a.cliques + d.cliques }), {
+    ganhos: 0,
+    visualizacoes: 0,
+    cliques: 0,
+  });
+  const rpmPeriodo = somaPeriodo.visualizacoes ? (somaPeriodo.ganhos / somaPeriodo.visualizacoes) * 1000 : r.rpm;
+
+  // Estimativa (só enquanto não há o relatório do AdSense): visualizações contadas pelo site × RPM do período.
+  const est = reais ? { paginas: [] as { caminho: string; visualizacoes: number }[] } : (await estatisticasDoPeriodo(periodo)).e;
   const titulos = await banco.titulosPorCaminhos([...new Set([...est.paginas.map((p) => p.caminho), ...(reais?.paginas ?? []).map((p) => p.caminho)])]);
   const opcoes = { baseCategoria: config.baseCategoria, baseTag: config.baseTag, nomesCategorias: new Map(cats.map((c) => [c.slug, c.nome])) };
 
-  // Ganhos por página: valor real do AdSense (relatório por endereço). Enquanto ele não chega, estimativa = visualizações × RPM do mês.
   type Linha = { chave: string; tipo: TipoPagina; nome: string; link: string; visSite: number; visAds: number; ganhos: number };
   const linhas = new Map<string, Linha>();
   const linha = (caminho: string) => {
@@ -109,7 +128,7 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
   const porPagina = [...linhas.values()]
     .map((l) => {
       const visualizacoes = reais && l.visAds ? l.visAds : l.visSite;
-      const ganhos = reais ? l.ganhos : (l.visSite / 1000) * r.rpm;
+      const ganhos = reais ? l.ganhos : (l.visSite / 1000) * rpmPeriodo;
       return { ...l, visualizacoes, ganhos, rpm: visualizacoes ? (ganhos / visualizacoes) * 1000 : 0 };
     })
     .filter((l) => l.ganhos > 0 || l.visualizacoes > 0)
@@ -122,185 +141,148 @@ export default async function PaginaGanhos({ searchParams }: { searchParams: Pro
     const ganhos = xs.reduce((a, l) => a + l.ganhos, 0);
     const vis = xs.reduce((a, l) => a + l.visualizacoes, 0);
     return { tipo, paginas: xs.length, ganhos, vis, rpm: vis ? (ganhos / vis) * 1000 : 0 };
-  }).filter((t) => t.paginas > 0);
+  })
+    .filter((t) => t.paginas > 0)
+    .sort((a, b) => b.ganhos - a.ganhos);
   const LIMITE = 15;
+  const tituloGrafico =
+    periodo.id === "personalizado"
+      ? `de ${rotuloCurto(serie[0].dia)} a ${rotuloCurto(serie[serie.length - 1].dia)}`
+      : periodo.id === "mes" && serie.length === periodo.dias
+        ? "neste mês"
+        : "nos últimos 7 dias";
 
   return (
     <>
       <div className="adm-topo">
         <h1>Ganhos</h1>
-        <form action={atualizarGanhos}>
-          <button className="adm-btn sec">Atualizar agora</button>
-        </form>
+        <FiltroPeriodo base="/admin/ganhos/" periodo={periodo} />
       </div>
       {aviso && <p className="adm-aviso">{aviso}</p>}
       {sp.conectado && <p className="adm-ok">AdSense conectado! Os números já foram copiados e se atualizam sozinhos a cada 3 horas.</p>}
       {sp.atualizado && <p className="adm-ok">Números atualizados agora.</p>}
       {estado.erro && !estado.erro.includes("Ganhos por página") && !sp.atualizado && <p className="adm-aviso">Última tentativa de atualizar deu erro: {estado.erro.split(" · ").slice(1).join(" · ")}</p>}
-      <p className="adm-dica">
-        Valores estimados pelo AdSense{estado.contaNome ? ` (${estado.contaNome})` : ""}. Atualiza sozinho a cada 3 horas
-        {estado.ultimaSync ? `; última vez: ${dataHora(estado.ultimaSync)}` : ""}. O AdSense fecha os números do dia com algumas horas de atraso.
-      </p>
 
-      <div className="adm-numeros adm-num-dinheiro">
+      <div className="adm-numeros adm-num-dinheiro est-numeros gan-numeros">
         <div className="adm-cartao">
-          <small>Hoje (até agora)</small>
+          <small>Hoje</small>
           <strong>{dinheiro(r.hoje.ganhos, r.moeda)}</strong>
           <Comparacao agora={r.hoje.ganhos} antes={r.ontem.ganhos} moeda={r.moeda} />
         </div>
         <div className="adm-cartao">
           <small>Ontem</small>
           <strong>{dinheiro(r.ontem.ganhos, r.moeda)}</strong>
-          <small className="adm-var">média dos últimos 7 dias: {dinheiro(r.media7, r.moeda)}</small>
+          <small className="adm-var">média de 7 dias: {dinheiro(r.media7, r.moeda)}</small>
         </div>
         <div className="adm-cartao">
           <small>Este mês</small>
           <strong>{dinheiro(r.mes.ganhos, r.moeda)}</strong>
-          <small className="adm-var">{n(r.mes.visualizacoes)} visualizações</small>
+          <small className="adm-var">previsão: {dinheiro(r.previsaoMes, r.moeda)}</small>
         </div>
-        <div className="adm-cartao">
-          <small>Previsão do mês</small>
-          <strong>{dinheiro(r.previsaoMes, r.moeda)}</strong>
-          <small className="adm-var">no ritmo atual</small>
-        </div>
-      </div>
-
-      <div className="adm-numeros">
-        <div className="adm-cartao">
-          <small>RPM do mês</small>
-          <strong>{dinheiro(r.rpm, r.moeda)}</strong>
-          <small className="adm-var">a cada mil visualizações</small>
-        </div>
-        <div className="adm-cartao">
-          <small>CPC do mês</small>
-          <strong>{dinheiro(r.cpc, r.moeda)}</strong>
-          <small className="adm-var">por clique · hoje: {dinheiro(r.cpcHoje, r.moeda)}</small>
-        </div>
-        <div className="adm-cartao">
-          <small>Visualizações no mês</small>
-          <strong>{n(r.mes.visualizacoes)}</strong>
-          <small className="adm-var">contadas pelo AdSense</small>
-        </div>
-        <div className="adm-cartao">
-          <small>Cliques no mês</small>
-          <strong>{n(r.mes.cliques)}</strong>
-          <small className="adm-var">CTR {r.ctr.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</small>
-        </div>
-        <div className="adm-cartao">
-          <small>Impressões no mês</small>
-          <strong>{n(r.mes.impressoes)}</strong>
-          <small className="adm-var">anúncios exibidos</small>
+        <div className="adm-cartao adm-num-neutro">
+          <small>CPC de hoje</small>
+          <strong>{dinheiro(r.cpcHoje, r.moeda)}</strong>
+          <small className="adm-var">no mês: {dinheiro(r.cpc, r.moeda)}</small>
         </div>
       </div>
 
       <div className="adm-cartao">
-        <h2>Ganhos por dia (30 dias)</h2>
-        <Grafico
+        <div className="adm-cab">
+          <h2>Ganhos por dia {tituloGrafico}</h2>
+          <span className="adm-total-periodo">
+            {periodo.frase.charAt(0).toUpperCase() + periodo.frase.slice(1)}: <b>{dinheiro(somaPeriodo.ganhos, r.moeda)}</b>
+            <small>
+              {" "}
+              · RPM {dinheiro(rpmPeriodo, r.moeda)} · {n(somaPeriodo.cliques)} cliques
+            </small>
+          </span>
+        </div>
+        <GraficoLinha
           verde
-          pontos={r.serie.map((d) => ({ dia: d.dia, valor: d.ganhos, titulo: `${rotuloDia(d.dia)}: ${dinheiro(d.ganhos, r.moeda)} · ${n(d.visualizacoes)} visualizações` }))}
+          pontos={serie.map((d) => ({
+            dia: d.dia,
+            valor: d.ganhos,
+            cab: rotuloDia(d.dia),
+            linhas: [dinheiro(d.ganhos, r.moeda), `${n(d.visualizacoes)} visualizações`],
+          }))}
         />
       </div>
 
       <div className="adm-cartao">
-        <div className="adm-topo">
-          <h2>Quanto cada página rende ({nomePeriodo.toLowerCase()})</h2>
-          <nav className="adm-periodo">
-            {PERIODOS_PAGINAS.map((p) => (
-              <Link key={p.id} href={`/admin/ganhos/?periodo=${p.id}`} className={p.id === periodo ? "on" : ""} scroll={false}>
-                {p.nome}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <h2>Quanto cada página rende {periodo.frase}</h2>
         {reais ? (
           <p className="adm-dica">
-            Valores reais do AdSense por endereço, {reais.de === reais.ate ? `em ${rotuloDia(reais.de)}` : `de ${rotuloDia(reais.de)} a ${rotuloDia(reais.ate)}`}
-            {periodo === "hoje" ? " (até agora; o AdSense fecha o dia com algumas horas de atraso)" : ""}. Matérias, apps, página inicial, editorias e listas aparecem todos aqui. As etapas
-            de um mesmo app contam numa linha só.
+            Valores do AdSense por endereço{reais.de === reais.ate ? ` em ${rotuloDia(reais.de)}` : `, de ${rotuloDia(reais.de)} a ${rotuloDia(reais.ate)}`}
+            {reais.ate === hoje ? " (o dia de hoje fecha com algumas horas de atraso)" : ""}. As etapas de um mesmo app contam numa linha só.
           </p>
         ) : (
           <p className="adm-dica">
-            Ainda sem o relatório por endereço do AdSense: os valores abaixo são uma estimativa (visualizações contadas pelo site × RPM do mês). Toque em <b>Atualizar agora</b> para buscar os
-            valores reais.
+            Sem o relatório por endereço do AdSense para este período: valores estimados (visualizações do site × RPM do período). Toque em <b>Atualizar agora</b>, no fim da página, para buscar os reais.
           </p>
         )}
         {estado.erro?.includes("Ganhos por página") && <p className="adm-aviso">Não deu para buscar os ganhos por página: {estado.erro.split(" · ").slice(1).join(" · ")}</p>}
 
         {porTipo.length > 0 && (
-          <div className="adm-tabela">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo de página</th>
-                  <th>Páginas</th>
-                  <th>Visualizações</th>
-                  <th>{reais ? "Ganhos" : "Estimado"}</th>
-                  <th>% do total</th>
-                  <th>RPM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {porTipo.map((t) => (
-                  <tr key={t.tipo}>
-                    <td>
-                      <span className="adm-etiqueta">{t.tipo}</span>
-                    </td>
-                    <td>{n(t.paginas)}</td>
-                    <td>{n(t.vis)}</td>
-                    <td>{dinheiro(t.ganhos, moedaPaginas)}</td>
-                    <td>{totalPaginas ? Math.round((t.ganhos / totalPaginas) * 100) : 0}%</td>
-                    <td>{dinheiro(t.rpm, moedaPaginas)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="gan-tipos">
+            {porTipo.map((t) => (
+              <li key={t.tipo}>
+                <span className="nome">
+                  {t.tipo} <small>{n(t.paginas)}</small>
+                </span>
+                <b>{dinheiro(t.ganhos, moedaPaginas)}</b>
+                <span className="barra">
+                  <i style={{ width: `${totalPaginas ? (t.ganhos / totalPaginas) * 100 : 0}%` }} />
+                </span>
+                <small>
+                  {totalPaginas ? Math.round((t.ganhos / totalPaginas) * 100) : 0}% · RPM {dinheiro(t.rpm, moedaPaginas)}
+                </small>
+              </li>
+            ))}
+          </ul>
         )}
 
         <Expandir total={porPagina.length} limite={LIMITE}>
-          <div className="adm-tabela">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Página</th>
-                  <th>Tipo</th>
-                  <th>Visualizações</th>
-                  <th>{reais ? "Ganhos" : "Estimado"}</th>
-                  <th>RPM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {porPagina.map((p, i) => (
-                  <tr key={p.chave} className={i >= LIMITE ? "extra" : undefined}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <a href={p.link} target="_blank" className="adm-link">
-                        {p.nome}
-                      </a>
-                    </td>
-                    <td>
-                      <span className="adm-etiqueta">{p.tipo}</span>
-                    </td>
-                    <td>{n(p.visualizacoes)}</td>
-                    <td>{dinheiro(p.ganhos, moedaPaginas)}</td>
-                    <td>{dinheiro(p.rpm, moedaPaginas)}</td>
-                  </tr>
-                ))}
-                {!porPagina.length && (
-                  <tr>
-                    <td colSpan={6}>Ainda sem dados.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <ol className="est-paginas gan-paginas">
+            <li className="cab" aria-hidden="true">
+              <span>#</span>
+              <span>Página</span>
+              <span>Visualizações</span>
+              <span>{reais ? "Ganhos" : "Estimado"}</span>
+              <span>RPM</span>
+            </li>
+            {porPagina.map((p, i) => (
+              <li key={p.chave} className={i >= LIMITE ? "extra" : undefined}>
+                <span className="pos">{i + 1}</span>
+                <span className="tit">
+                  <a href={p.link} target="_blank" title={p.nome}>
+                    {p.nome}
+                  </a>
+                  <span className="adm-etiqueta">{p.tipo}</span>
+                </span>
+                <span className="v" data-rot="Visualizações">{n(p.visualizacoes)}</span>
+                <span className="v forte" data-rot={reais ? "Ganhos" : "Estimado"}>
+                  {dinheiro(p.ganhos, moedaPaginas)}
+                </span>
+                <span className="v" data-rot="RPM">{dinheiro(p.rpm, moedaPaginas)}</span>
+              </li>
+            ))}
+            {!porPagina.length && <li className="vazio adm-dica">Ainda sem dados {periodo.frase}.</li>}
+          </ol>
         </Expandir>
       </div>
 
-      <form action={desconectarAdsense}>
-        <button className="adm-btn sec">Desconectar AdSense</button>
-      </form>
+      <p className="adm-dica gan-rodape">
+        Números estimados pelo AdSense{estado.contaNome ? ` (${estado.contaNome})` : ""}, atualizados sozinhos a cada 3 horas
+        {estado.ultimaSync ? ` (última vez: ${dataHora(estado.ultimaSync)})` : ""}.
+      </p>
+      <div className="adm-topo-acoes">
+        <form action={atualizarGanhos}>
+          <button className="adm-btn sec">Atualizar agora</button>
+        </form>
+        <form action={desconectarAdsense}>
+          <button className="adm-btn sec">Desconectar AdSense</button>
+        </form>
+      </div>
     </>
   );
 }

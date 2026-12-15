@@ -3,7 +3,8 @@ import Link from "next/link";
 import { banco, destaquesDoTopo } from "@/lib/dados";
 import { estadoAdsense } from "@/lib/adsense";
 import { diaSP, dinheiro, resumirGanhos } from "@/lib/contas-ganhos";
-import { Grafico } from "@/components/admin/Grafico";
+import { GraficoLinha } from "@/components/admin/GraficoLinha";
+import { Origens } from "@/components/admin/Origens";
 import { IconeAdm } from "@/components/admin/MenuAdmin";
 import { CapasPequenas } from "@/components/admin/CapasPequenas";
 
@@ -174,7 +175,7 @@ export default async function VisaoGeral() {
               <small className="adm-var">a cada mil visualizações</small>
             </div>
           </div>
-          <Grafico verde altura={150} pontos={ganhos.serie.map((d) => ({ dia: d.dia, valor: d.ganhos, titulo: `${rotuloDia(d.dia)}: ${dinheiro(d.ganhos, ganhos.moeda)}` }))} />
+          <GraficoLinha verde altura={140} pontos={ganhos.serie.map((d) => ({ dia: d.dia, valor: d.ganhos, cab: rotuloDia(d.dia), linhas: [dinheiro(d.ganhos, ganhos.moeda), `${n(d.visualizacoes)} visualizações`] }))} />
         </div>
       )}
 
@@ -188,32 +189,19 @@ export default async function VisaoGeral() {
       <div className="adm-duas">
         <div className="adm-cartao">
           <div className="adm-cab">
-            <h2>Acessos (30 dias)</h2>
+            <h2>Visitantes únicos (30 dias)</h2>
             <Link href="/admin/estatisticas/">Ver detalhes →</Link>
           </div>
-          <div className="adm-legenda">
-            <span className="vis">Visualizações</span>
-            <span className="pes">Visitantes</span>
-          </div>
-          <Grafico
+          <GraficoLinha
             altura={150}
-            pontos={serie.map((d) => ({ dia: d.dia, valor: d.visualizacoes, valor2: d.visitantes, titulo: `${rotuloDia(d.dia)}: ${n(d.visitantes)} visitantes, ${n(d.visualizacoes)} visualizações` }))}
+            pontos={serie.map((d) => ({ dia: d.dia, valor: d.visitantes, cab: rotuloDia(d.dia), linhas: [`${n(d.visitantes)} visitantes únicos`, `${n(d.visualizacoes)} visualizações`] }))}
           />
         </div>
         <div className="adm-cartao">
           <h2>De onde vêm (30 dias)</h2>
-          <ul className="adm-mini-lista">
-            {e30.origens.slice(0, 6).map((o, i) => (
-              <li key={o.origem}>
-                <span className="pos">{i + 1}</span>
-                <span>{o.origem}</span>
-                <b>
-                  {n(o.visitantes)} <small>{Math.round((o.visitantes / Math.max(1, e30.total.visitantes)) * 100)}%</small>
-                </b>
-              </li>
-            ))}
-            {!e30.origens.length && <li className="adm-dica">Ainda sem dados.</li>}
-          </ul>
+          <div className="adm-origens-compacto">
+            <Origens origens={e30.origens} />
+          </div>
         </div>
       </div>
 
