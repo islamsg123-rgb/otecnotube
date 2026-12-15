@@ -27,6 +27,8 @@ const FIXAS: Record<string, { tipo: TipoPagina; nome: string }> = {
   "/salvos/": { tipo: "Lista", nome: "Salvos" },
   "/busca/": { tipo: "Lista", nome: "Busca" },
   "/sobre/": { tipo: "Página", nome: "Sobre" },
+  "/guia/curriculo/": { tipo: "Matéria", nome: "Matéria do app: Currículo" },
+  "/guia/foto-3x4/": { tipo: "Matéria", nome: "Matéria do app: Foto 3x4" },
 };
 
 export function classificarPagina(

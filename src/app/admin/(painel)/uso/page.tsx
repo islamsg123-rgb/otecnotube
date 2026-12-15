@@ -241,6 +241,18 @@ export default async function PaginaUso({ searchParams }: { searchParams: Promis
                     </li>
                   ))}
                 </ol>
+                {(() => {
+                  const leu = somar(atual, "app", `${a.app}:materia`);
+                  const botao = somar(atual, "app", `${a.app}:botao`);
+                  return (
+                    <p className="adm-sub" style={{ marginTop: 10 }}>
+                      <a href={a.materia} target="_blank" className="adm-link">
+                        Matéria do app ↗
+                      </a>
+                      : {n(leu.pessoas)} {leu.pessoas === 1 ? "pessoa abriu" : "pessoas abriram"} · {n(botao.pessoas)} tocaram em usar o app ({pct(botao.pessoas, leu.pessoas)})
+                    </p>
+                  );
+                })()}
               </div>
             );
           })}

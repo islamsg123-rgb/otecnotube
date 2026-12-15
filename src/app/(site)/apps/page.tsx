@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+// Tocar num app abre a matéria sobre ele (src/lib/materias-apps.ts); o botão para usar o app fica no fim da matéria.
+
 export const metadata: Metadata = {
   title: "Apps grátis do Tecnotube",
   description: "Ferramentas gratuitas do Tecnotube para resolver coisas do dia a dia direto no navegador, como o gerador de currículo com IA.",
@@ -9,14 +11,14 @@ export const metadata: Metadata = {
 
 const APPS = [
   {
-    href: "/apps/curriculo/",
+    href: "/guia/curriculo/",
     icone: "curriculo",
     nome: "Gerador de currículo com IA",
     texto: "Escreva do seu jeito e a IA deixa profissional. Escolha um dos 4 modelos e baixe o PDF grátis, sem cadastro.",
     selos: ["Com IA", "Grátis", "PDF"],
   },
   {
-    href: "/apps/foto-3x4/",
+    href: "/guia/foto-3x4/",
     icone: "foto",
     nome: "Foto 3x4 pelo celular",
     texto: "Tire uma selfie e o app recorta no tamanho certo, centraliza o rosto e deixa o fundo branco. Baixe a folha pronta para imprimir.",
@@ -72,7 +74,7 @@ export default function Apps() {
                 ))}
               </span>
             </span>
-            <span className="app-botao">Usar →</span>
+            <span className="app-botao">Abrir →</span>
           </Link>
         ))}
         <div className="app-embreve">
