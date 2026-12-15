@@ -19,7 +19,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // Se o banco (Supabase) demorar, não deixamos a página ficar presa até dar erro 504:
+  // depois de 4 segundos seguimos sem renovar a sessão (a página mostra o aviso dela).
+  await Promise.race([supabase.auth.getUser().catch(() => null), new Promise((ok) => setTimeout(ok, 4000))]);
   return resp;
 }
 
