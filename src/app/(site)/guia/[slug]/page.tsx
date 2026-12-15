@@ -19,8 +19,8 @@ export function generateStaticParams() {
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** Os 4 anúncios do meio do texto, um entre cada parte da matéria. */
-const ANUNCIOS: PosicaoAnuncio[] = ["artigo_1", "artigo_2", "topo_lista", "artigo_3"];
+/** Os 4 anúncios do meio do texto, um entre cada parte da matéria (o display responsivo fica no topo, abaixo do resumo). */
+const ANUNCIOS: PosicaoAnuncio[] = ["artigo_1", "artigo_2", "artigo_1", "artigo_3"];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const m = materiaAppPorSlug((await params).slug);
@@ -97,6 +97,7 @@ export default async function MateriaDoApp({ params }: Props) {
       </nav>
       <h1>{m.titulo}</h1>
       <p className="lead">{m.resumo}</p>
+      <Anuncio posicao="topo_lista" />
       <div className="byline">
         <span className="avatar">OT</span>
         <div className="who">
