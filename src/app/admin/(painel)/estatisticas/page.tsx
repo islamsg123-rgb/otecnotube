@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { banco } from "@/lib/dados";
+import { FiltroPeriodo } from "@/components/admin/FiltroPeriodo";
+import { estatisticasDoPeriodo } from "@/lib/estatisticas-periodo";
+import { lerPeriodo, rotuloDia } from "@/lib/periodo-painel";
+import { GraficoLinha } from "@/components/admin/GraficoLinha";
 import { Expandir } from "./Expandir";
+import { Origens } from "@/components/admin/Origens";
 
 export const metadata: Metadata = { title: "Estatísticas" };
 
-const PERIODOS = [7, 28, 90];
 const n = (x: number) => x.toLocaleString("pt-BR");
+const pct = (x: number, total: number) => (total ? Math.round((x / total) * 100) : 0);
 const LIMITE = 10;
 
 /** 75 → "1 min 15 s" */
@@ -21,253 +25,148 @@ const media = (t: { leituras: number; segundos: number }) => (t.leituras ? t.seg
 
 const NOMES_PAGINA: Record<string, string> = { "/": "Página inicial", "/em-alta/": "Em alta", "/explorar/": "Explorar", "/videos/": "Vídeos", "/apps/": "Apps", "/salvos/": "Salvos", "/busca/": "Busca" };
 
-function hojeSP(deslocar = 0) {
-  const d = new Date(Date.now() - deslocar * 864e5);
-  return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-}
-
-function Variacao({ agora, antes }: { agora: number; antes: number }) {
-  if (!antes) return <small className="adm-var">sem comparação ainda</small>;
+/** Hoje mostra o número de ontem; os outros períodos mostram a variação. */
+function Comparar({ agora, antes, rotulo, formatar }: { agora: number; antes?: number; rotulo?: string; formatar: (x: number) => string }) {
+  if (antes === undefined || !rotulo) return null;
+  if (rotulo === "ontem") return <small className="adm-var">ontem: {formatar(antes)}</small>;
+  if (!antes) return null;
   const p = Math.round(((agora - antes) / antes) * 100);
   return (
     <small className={`adm-var ${p >= 0 ? "sobe" : "desce"}`}>
-      {p >= 0 ? "▲" : "▼"} {Math.abs(p)}% vs. período anterior
+      {p >= 0 ? "▲" : "▼"} {Math.abs(p)}% <span className="rot">{rotulo}</span>
     </small>
   );
 }
 
-function Barras({ itens, chave, limite = 8 }: { itens: { nome: React.ReactNode; valor: number; extra?: string }[]; chave: string; limite?: number }) {
-  const max = Math.max(1, ...itens.map((i) => i.valor));
-  const soma = itens.reduce((a, i) => a + i.valor, 0) || 1;
-  return (
-    <Expandir total={itens.length} limite={limite}>
-    <ul className="adm-barras">
-      {itens.map((i, k) => (
-        <li key={`${chave}-${k}`} className={k >= limite ? "extra" : undefined}>
-          <div className="rot">
-            <span>{i.nome}</span>
-            <b>
-              {n(i.valor)} <small>({Math.round((i.valor / soma) * 100)}%)</small>
-            </b>
-          </div>
-          <div className="trilho">
-            <span style={{ width: `${(i.valor / max) * 100}%` }} />
-          </div>
-          {i.extra && <small className="adm-sub">{i.extra}</small>}
-        </li>
-      ))}
-      {!itens.length && <li className="adm-dica">Ainda sem dados.</li>}
-    </ul>
-    </Expandir>
-  );
-}
+const NOME_APARELHO: Record<string, string> = { celular: "Celular", computador: "Computador", tablet: "Tablet" };
 
-export default async function PaginaEstatisticas({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
-  const sp = await searchParams;
-  const dias = PERIODOS.includes(Number(sp.dias)) ? Number(sp.dias) : 28;
-  const e = await banco.estatisticas(dias);
-  const titulos = await banco.titulosPorCaminhos([...new Set([...e.paginas, ...e.prendem].map((p) => p.caminho))]);
+export default async function PaginaEstatisticas({ searchParams }: { searchParams: Promise<{ p?: string; de?: string; ate?: string; dias?: string }> }) {
+  const periodo = lerPeriodo(await searchParams);
+  const { e, serie, comparar } = await estatisticasDoPeriodo(periodo);
+
+  const titulos = await banco.titulosPorCaminhos(e.paginas.slice(0, 200).map((p) => p.caminho));
   const nomeDa = (caminho: string) => titulos.get(caminho) ?? NOMES_PAGINA[caminho] ?? caminho;
   const tempoMedio = media(e.tempo);
 
-  // Preenche os dias sem visita com zero, para o gráfico não ter buracos.
-  const porDia = new Map(e.porDia.map((d) => [d.dia.slice(0, 10), d]));
-  const serie = Array.from({ length: dias }, (_, i) => {
-    const dia = hojeSP(dias - 1 - i);
-    return { dia, visitantes: porDia.get(dia)?.visitantes ?? 0, visualizacoes: porDia.get(dia)?.visualizacoes ?? 0 };
-  });
-  const hoje = serie[serie.length - 1];
-  const ontem = serie[serie.length - 2] ?? { visitantes: 0, visualizacoes: 0 };
-  const maxDia = Math.max(1, ...serie.map((d) => d.visualizacoes));
-  const mediaDia = Math.round(e.total.visitantes / dias);
-  const rotuloDia = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-  const semana = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short" });
+  const aparelhos = [...e.dispositivos].filter((d) => d.visitantes > 0).sort((a, b) => b.visitantes - a.visitantes);
+  const totalAparelhos = aparelhos.reduce((s, d) => s + d.visitantes, 0);
+
+  const nomePeriodo = periodo.frase;
+  const tituloGrafico =
+    periodo.id === "personalizado"
+      ? `de ${rotuloDia(serie[0].dia)} a ${rotuloDia(serie[serie.length - 1].dia)}`
+      : periodo.id === "mes" && serie.length === periodo.dias
+        ? "neste mês"
+        : "nos últimos 7 dias";
 
   return (
     <>
       <div className="adm-topo">
         <h1>Estatísticas</h1>
-        <nav className="adm-periodo">
-          {PERIODOS.map((p) => (
-            <Link key={p} href={`/admin/estatisticas/?dias=${p}`} className={p === dias ? "on" : ""}>
-              {p} dias
-            </Link>
-          ))}
-        </nav>
+        <FiltroPeriodo base="/admin/estatisticas/" periodo={periodo} />
+      </div>
+
+      <div className="adm-numeros est-numeros">
+        <div className="adm-cartao">
+          <small>Visitantes únicos</small>
+          <strong>{n(e.total.visitantes)}</strong>
+          <Comparar agora={e.total.visitantes} antes={comparar?.visitantes} rotulo={comparar?.rotulo} formatar={n} />
+        </div>
+        <div className="adm-cartao">
+          <small>Visualizações</small>
+          <strong>{n(e.total.visualizacoes)}</strong>
+          <Comparar agora={e.total.visualizacoes} antes={comparar?.visualizacoes} rotulo={comparar?.rotulo} formatar={n} />
+        </div>
+        <div className="adm-cartao">
+          <small>Tempo médio</small>
+          <strong>{e.tempo.leituras ? duracao(tempoMedio) : "—"}</strong>
+          {comparar?.tempo ? <Comparar agora={tempoMedio} antes={comparar.tempo} rotulo={comparar.rotulo} formatar={duracao} /> : null}
+        </div>
+      </div>
+
+      <div className="adm-cartao">
+        <h2>Visitantes únicos {tituloGrafico}</h2>
+        <GraficoLinha
+          pontos={serie.map((d) => ({
+            dia: d.dia,
+            valor: d.visitantes,
+            cab: rotuloDia(d.dia),
+            linhas: [`${n(d.visitantes)} visitantes únicos`, `${n(d.visualizacoes)} visualizações`],
+          }))}
+        />
+      </div>
+
+      <div className="adm-cartao">
+        <h2>De onde vieram</h2>
+        <Origens origens={e.origens} />
+      </div>
+
+      <div className="adm-cartao">
+        <h2>Aparelhos</h2>
+        {totalAparelhos ? (
+          <>
+            <div className="est-pilha" aria-hidden="true">
+              {aparelhos.map((d) => (
+                <span key={d.dispositivo} className={`ap-${d.dispositivo}`} style={{ width: `${(d.visitantes / totalAparelhos) * 100}%` }} />
+              ))}
+            </div>
+            <ul className="est-aparelhos">
+              {aparelhos.map((d) => (
+                <li key={d.dispositivo}>
+                  <i className={`ap-${d.dispositivo}`} />
+                  {NOME_APARELHO[d.dispositivo] ?? d.dispositivo} <b>{n(d.visitantes)}</b> <small>{pct(d.visitantes, totalAparelhos)}%</small>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="adm-dica">Ainda sem dados {nomePeriodo}.</p>
+        )}
+      </div>
+
+      <div className="adm-cartao">
+        <h2>Páginas e matérias mais acessadas</h2>
+        <Expandir total={e.paginas.length} limite={LIMITE}>
+          <ol className="est-paginas">
+            <li className="cab" aria-hidden="true">
+              <span>#</span>
+              <span>Página</span>
+              <span>Visualizações</span>
+              <span>Pessoas</span>
+              <span>Tempo médio</span>
+            </li>
+            {e.paginas.map((p, i) => (
+              <li key={p.caminho} className={i >= LIMITE ? "extra" : undefined}>
+                <span className="pos">{i + 1}</span>
+                <a href={p.caminho} target="_blank" className="tit" title={p.caminho}>
+                  {nomeDa(p.caminho)}
+                </a>
+                <span className="v" data-rot="Visualizações">{n(p.visualizacoes)}</span>
+                <span className="v" data-rot="Pessoas">{n(p.visitantes)}</span>
+                <span className="v" data-rot="Tempo">{p.leituras ? duracao(media(p)) : "—"}</span>
+              </li>
+            ))}
+            {!e.paginas.length && <li className="vazio adm-dica">Ainda sem acessos {nomePeriodo}.</li>}
+          </ol>
+        </Expandir>
       </div>
 
       <details className="adm-cartao adm-como">
         <summary>Como estes números são contados</summary>
         <ul>
           <li>
-            <b>Visualização</b>: cada página aberta por uma pessoa. Abrir a mesma página de novo, ou voltar para a página inicial, conta outra visualização (o Google Analytics
-            conta do mesmo jeito).
+            <b>Visitante único</b>: cada aparelho diferente em cada dia. Em 7 ou 28 dias, é a soma dos visitantes de cada dia. <b>Pessoas</b>, na lista de páginas, é quantos aparelhos
+            diferentes abriram aquela página.
           </li>
           <li>
-            <b>Visitante</b>: cada aparelho diferente em cada dia. Quem volta no mesmo dia não conta de novo. Na tabela de páginas, <b>Pessoas</b> é quantos aparelhos diferentes
-            abriram aquela página no dia.
+            <b>Visualização</b>: cada página aberta. Abrir a mesma página de novo conta outra visualização (como no Google Analytics).
           </li>
           <li>
-            <b>Tempo médio</b>: quanto tempo, em média, cada abertura de página ficou à vista com a pessoa lendo. Para de contar quando ela troca de aba ou fica 2 minutos
-            sem rolar nem tocar na tela (assim, uma aba esquecida aberta não aumenta o número). Começou em 29/11/2026.
+            <b>Tempo médio</b>: quanto tempo cada página ficou à vista com a pessoa lendo. Para de contar se ela troca de aba ou fica 2 minutos parada.
           </li>
-          <li>
-            <b>Fica de fora</b>: robôs do Google e de outros buscadores, ferramentas de teste, páginas que o navegador pré-carrega sem a pessoa abrir, o endereço de teste da
-            Vercel e quem já abriu este painel no aparelho (você e a equipe).
-          </li>
-          <li>
-            A contagem é do próprio site e não guarda IP nem nada pessoal. Começou em 28/11/2026. Antes dessa data, os números estão no Google Analytics, que pode dar valores um
-            pouco diferentes (ele também perde quem usa bloqueador de anúncios).
-          </li>
+          <li>Fica de fora: robôs, pré-carregamento, o endereço de teste da Vercel e quem já abriu este painel no aparelho (você e a equipe). Nada pessoal é guardado.</li>
         </ul>
       </details>
-
-      <div className="adm-numeros">
-        <div className="adm-cartao">
-          <small>Visitantes hoje</small>
-          <strong>{n(hoje.visitantes)}</strong>
-          <small className="adm-var">ontem: {n(ontem.visitantes)}</small>
-        </div>
-        <div className="adm-cartao">
-          <small>Visitantes em {dias} dias</small>
-          <strong>{n(e.total.visitantes)}</strong>
-          <Variacao agora={e.total.visitantes} antes={e.anterior.visitantes} />
-        </div>
-        <div className="adm-cartao">
-          <small>Média por dia</small>
-          <strong>{n(mediaDia)}</strong>
-          <small className="adm-var">visitantes/dia</small>
-        </div>
-        <div className="adm-cartao">
-          <small>Visualizações em {dias} dias</small>
-          <strong>{n(e.total.visualizacoes)}</strong>
-          <Variacao agora={e.total.visualizacoes} antes={e.anterior.visualizacoes} />
-        </div>
-        <div className="adm-cartao">
-          <small>Tempo médio na página</small>
-          <strong>{e.tempo.leituras ? duracao(tempoMedio) : "—"}</strong>
-          {e.tempo.leituras ? (
-            <Variacao agora={tempoMedio} antes={media(e.tempoAnterior)} />
-          ) : (
-            <small className="adm-var">começa a contar agora</small>
-          )}
-        </div>
-      </div>
-
-      <div className="adm-cartao">
-        <h2>Acessos por dia</h2>
-        <div className="adm-legenda">
-          <span className="vis">Visualizações</span>
-          <span className="pes">Visitantes</span>
-        </div>
-        <div className={`adm-grafico ${dias > 28 ? "denso" : ""}`}>
-          {serie.map((d, i) => (
-            <div key={d.dia} className="col" title={`${rotuloDia(d.dia)}: ${n(d.visitantes)} visitantes, ${n(d.visualizacoes)} visualizações`}>
-              <div className="barra">
-                <span className="vis" style={{ height: `${(d.visualizacoes / maxDia) * 100}%` }} />
-                <span className="pes" style={{ height: `${(d.visitantes / maxDia) * 100}%` }} />
-              </div>
-              <small>{(serie.length - 1 - i) % (dias <= 7 ? 1 : dias <= 28 ? 7 : 15) === 0 ? (dias <= 7 ? semana(d.dia) : rotuloDia(d.dia)) : ""}</small>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="adm-duas">
-        <div className="adm-cartao">
-          <h2>De onde vieram</h2>
-          <Barras chave="o" itens={e.origens.map((o) => ({ nome: o.origem, valor: o.visitantes || o.visualizacoes }))} />
-        </div>
-        <div className="adm-cartao">
-          <h2>Aparelhos</h2>
-          <Barras
-            chave="d"
-            itens={e.dispositivos.map((d) => ({
-              nome: d.dispositivo === "celular" ? "📱 Celular" : d.dispositivo === "tablet" ? "📲 Tablet" : "💻 Computador",
-              valor: d.visitantes || d.visualizacoes,
-            }))}
-          />
-        </div>
-      </div>
-
-      <div className="adm-cartao">
-        <h2>Páginas e matérias mais acessadas</h2>
-        <Expandir total={e.paginas.length} limite={LIMITE}>
-          <div className="adm-tabela">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Página</th>
-                  <th>Visualizações</th>
-                  <th>Pessoas</th>
-                  <th>Tempo médio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {e.paginas.map((p, i) => (
-                  <tr key={p.caminho} className={i >= LIMITE ? "extra" : undefined}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <a href={p.caminho} target="_blank" className="adm-link">
-                        {nomeDa(p.caminho)}
-                      </a>
-                      <div className="adm-sub">{p.caminho}</div>
-                    </td>
-                    <td className="num">{n(p.visualizacoes)}</td>
-                    <td className="num">{n(p.visitantes)}</td>
-                    <td className="num">{p.leituras ? duracao(media(p)) : "—"}</td>
-                  </tr>
-                ))}
-                {!e.paginas.length && (
-                  <tr>
-                    <td colSpan={5}>Ainda sem acessos contados. Abra o site em outra aba para ver o primeiro aparecer aqui.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Expandir>
-      </div>
-
-      <div className="adm-cartao">
-        <h2>Onde as pessoas ficam mais tempo</h2>
-        <p className="adm-dica">Páginas com pelo menos 5 leituras no período, da que prende mais para a que prende menos.</p>
-        <Expandir total={e.prendem.length} limite={LIMITE}>
-          <div className="adm-tabela">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Página</th>
-                  <th>Tempo médio</th>
-                  <th>Leituras</th>
-                </tr>
-              </thead>
-              <tbody>
-                {e.prendem.map((p, i) => (
-                  <tr key={p.caminho} className={i >= LIMITE ? "extra" : undefined}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <a href={p.caminho} target="_blank" className="adm-link">
-                        {nomeDa(p.caminho)}
-                      </a>
-                      <div className="adm-sub">{p.caminho}</div>
-                    </td>
-                    <td className="num">{duracao(media(p))}</td>
-                    <td className="num">{n(p.leituras)}</td>
-                  </tr>
-                ))}
-                {!e.prendem.length && (
-                  <tr>
-                    <td colSpan={4}>O tempo começou a ser medido agora. Em algumas horas as primeiras páginas aparecem aqui.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Expandir>
-      </div>
     </>
   );
 }
