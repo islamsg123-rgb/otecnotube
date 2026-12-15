@@ -810,3 +810,26 @@ a.ver-mais { text-align: center; }
   .est-paginas .v[data-rot="Visualizações"] { margin-left: 34px; }
   .est-paginas .v::before { content: attr(data-rot) " "; color: var(--muted); font-size: 11px; }
 }
+
+/* Gráfico de linha */
+.adm-grafico-linha .area { position: relative; }
+.adm-grafico-linha svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.adm-grafico-linha .grade { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.adm-grafico-linha .preench { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.adm-grafico-linha .traco { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.adm-grafico-linha .ponto { position: absolute; top: 0; bottom: 0; outline: none; }
+.adm-grafico-linha .ponto i { position: absolute; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--accent); transform: translate(-50%, -50%); }
+.adm-grafico-linha .ponto:hover i, .adm-grafico-linha .ponto:focus i { background: var(--accent); width: 12px; height: 12px; }
+.adm-grafico-linha .ponto:hover::before, .adm-grafico-linha .ponto:focus::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); }
+.adm-grafico-linha .dica {
+  position: absolute; left: 50%; transform: translate(-50%, -100%); z-index: 5; pointer-events: none; opacity: 0; transition: opacity .12s;
+  display: flex; flex-direction: column; gap: 2px; white-space: nowrap; padding: 8px 12px; border-radius: 10px; background: #0f172a; color: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .25); border-top: 3px solid var(--accent); font-size: 12px; line-height: 1.35;
+}
+.adm-grafico-linha .dica-cab { font-size: 11px; color: #94a3b8; font-weight: 600; }
+.adm-grafico-linha .ponto.esq .dica { left: 0; transform: translate(0, -100%); }
+.adm-grafico-linha .ponto.dir .dica { left: auto; right: 0; transform: translate(0, -100%); }
+.adm-grafico-linha .ponto:hover .dica, .adm-grafico-linha .ponto:focus .dica { opacity: 1; }
+.adm-grafico-linha .datas { display: flex; margin-top: 6px; }
+.adm-grafico-linha .datas small { flex: 1 1 0; text-align: center; font-size: 10px; color: var(--muted); white-space: nowrap; min-height: 14px; }
+.adm-grafico-linha.denso .ponto i { width: 6px; height: 6px; border-width: 2px; }

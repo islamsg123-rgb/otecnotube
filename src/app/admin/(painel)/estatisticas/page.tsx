@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { banco } from "@/lib/dados";
 import type { Estatisticas } from "@/lib/tipos";
-import { Grafico } from "@/components/admin/Grafico";
+import { GraficoLinha } from "@/components/admin/GraficoLinha";
 import { Expandir } from "./Expandir";
 
 export const metadata: Metadata = { title: "Estatísticas" };
@@ -210,12 +210,12 @@ export default async function PaginaEstatisticas({ searchParams }: { searchParam
 
       <div className="adm-cartao">
         <h2>Visitantes únicos nos últimos {diasGrafico} dias</h2>
-        <Grafico
-          altura={170}
+        <GraficoLinha
           pontos={serie.map((d) => ({
             dia: d.dia,
             valor: d.visitantes,
-            titulo: `${rotuloDia(d.dia)}: ${n(d.visitantes)} visitantes únicos, ${n(d.visualizacoes)} visualizações`,
+            cab: rotuloDia(d.dia),
+            linhas: [`${n(d.visitantes)} visitantes únicos`, `${n(d.visualizacoes)} visualizações`],
           }))}
         />
       </div>
