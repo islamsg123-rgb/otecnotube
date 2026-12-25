@@ -142,7 +142,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <input name="instagramUsuario" defaultValue={c.instagramUsuario ?? ""} placeholder="seuusuario" />
           </label>
           <label className="adm-check">
-            <input type="checkbox" name="mostrarTicker" defaultChecked={c.mostrarTicker} /> Mostrar a faixa laranja “Agora” com as últimas notícias
+            <input type="checkbox" name="mostrarTicker" defaultChecked={c.mostrarTicker} /> Mostrar a faixa laranja “Agora” com as notícias das últimas 48 horas (sem notícia nova, ela some sozinha)
           </label>
         </fieldset>
         <fieldset id="cursos">

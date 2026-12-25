@@ -244,9 +244,6 @@ export const bancoMemoria: Banco = {
     Object.assign(mem.config, c);
   },
 
-  async assinarNewsletter(email) {
-    if (!mem.newsletter.has(email)) mem.newsletter.set(email, new Date().toISOString());
-  },
   async listarNewsletter() {
     return [...mem.newsletter].map(([email, criadoEm]) => ({ email, criadoEm }));
   },

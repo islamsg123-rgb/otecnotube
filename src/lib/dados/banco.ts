@@ -35,6 +35,7 @@ export interface Banco {
   postPorWpId(wpId: number): Promise<PostResumo | null>;
   postsPorIds(ids: number[]): Promise<PostResumo[]>;
   buscar(termo: string, limite: number): Promise<PostResumo[]>;
+  /** Fixadas "em alta", depois as mais lidas dos últimos N dias, da semana e de sempre, até completar o limite. */
   maisLidos(dias: number, limite: number): Promise<PostResumo[]>;
   listarAdmin(f: FiltroAdmin): Promise<{ posts: PostResumo[]; total: number }>;
   caminhoEmUso(caminho: string, excetoId?: number): Promise<boolean>;
@@ -72,7 +73,6 @@ export interface Banco {
   /** Troca o nome do redator em todas as matérias dele. */
   renomearRedator(de: string, para: string): Promise<void>;
 
-  assinarNewsletter(email: string): Promise<void>;
   listarNewsletter(): Promise<{ email: string; criadoEm: string }[]>;
 
   registrarAcesso(caminho: string, origem: string, dispositivo: string, novo: boolean, novoNaPagina: boolean): Promise<void>;
