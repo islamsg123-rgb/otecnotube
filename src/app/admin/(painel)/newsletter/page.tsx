@@ -17,7 +17,7 @@ export default async function Newsletter() {
           </a>
         )}
       </div>
-      <p className="adm-dica">{lista.length} pessoas inscritas. A planilha pode ser importada no serviço de e-mail que você usar (Brevo, Mailchimp…).</p>
+      <p className="adm-dica">{lista.length} pessoas inscritas. O site não envia e-mails, por isso a caixa de inscrição saiu das páginas. A planilha pode ser importada no serviço de e-mail que você usar (Brevo, Mailchimp…).</p>
       <div className="adm-tabela">
         <table>
           <thead>

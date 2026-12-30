@@ -9,8 +9,12 @@ import { Rastreador } from "@/components/Rastreador";
 import { AvisoEquipe } from "@/components/AvisoEquipe";
 import { AjusteAncora } from "@/components/AjusteAncora";
 
+/** A faixa "Agora" só mostra matéria publicada há até 48 horas. Sem nenhuma, ela some e volta sozinha na próxima publicação. */
+const JANELA_AGORA_MS = 48 * 3600 * 1000;
+
 export default async function LayoutSite({ children }: { children: React.ReactNode }) {
   const [cats, config, ultimas] = await Promise.all([categoriasVisiveis(), configuracoes(), banco.listarPublicados({ limite: 5 })]);
+  const deAgora = ultimas.posts.filter((p) => p.publicadoEm && Date.now() - new Date(p.publicadoEm).getTime() <= JANELA_AGORA_MS);
   const base = `/${config.baseCategoria}/`;
 
   return (
@@ -51,7 +55,7 @@ export default async function LayoutSite({ children }: { children: React.ReactNo
           <Chips itens={[{ href: "/", nome: "Tudo" }, ...cats.map((c) => ({ href: `${base}${c.slug}/`, nome: c.curto || c.nome }))]} />
         </div>
       </header>
-      {config.mostrarTicker && <Ticker titulos={ultimas.posts.map((p) => ({ titulo: p.titulo, caminho: p.caminho }))} />}
+      {config.mostrarTicker && <Ticker titulos={deAgora.map((p) => ({ titulo: p.titulo, caminho: p.caminho }))} />}
       <main className="site wrap gutter" id="conteudo">
         {children}
       </main>

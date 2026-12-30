@@ -3,7 +3,6 @@ import Link from "next/link";
 import { categorias, configuracoes, emAlta } from "@/lib/dados";
 import { CabecalhoSecao, Ranking, Vazio } from "@/components/CartoesPost";
 import { Anuncio } from "@/components/Anuncio";
-import { Newsletter } from "@/components/Newsletter";
 
 export const revalidate = 900;
 export const metadata: Metadata = { title: "Em alta: as mais lidas", alternates: { canonical: "/em-alta/" } };
@@ -16,7 +15,7 @@ export default async function EmAlta() {
     <div className="layout two">
       <div className="col">
         <section>
-          <CabecalhoSecao titulo="Mais lidas nas últimas 24 horas" quente h1 />
+          <CabecalhoSecao titulo="As mais lidas" quente h1 />
           {lista.length ? (
             <div className="panel">
               <Ranking posts={lista} cats={mapa} />
@@ -24,7 +23,7 @@ export default async function EmAlta() {
           ) : (
             <Vazio titulo="Ainda sem ranking" texto="Assim que as matérias forem lidas, as mais vistas aparecem aqui." icone="fire" />
           )}
-          <p className="nota">Ranking calculado pelas visualizações de cada matéria.</p>
+          <p className="nota">Primeiro, as mais lidas de hoje. Depois, as mais lidas dos últimos dias.</p>
         </section>
       </div>
       <aside className="col aside">
@@ -41,7 +40,6 @@ export default async function EmAlta() {
           </section>
         )}
         <Anuncio posicao="lateral" />
-        <Newsletter />
       </aside>
     </div>
   );

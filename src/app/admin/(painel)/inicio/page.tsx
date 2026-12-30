@@ -39,7 +39,7 @@ export default async function PaginaInicial({ searchParams }: { searchParams: Pr
         <fieldset>
           <legend>Em alta (fixadas no topo do ranking)</legend>
           <p className="adm-dica">
-            Estas aparecem primeiro em &quot;Em alta&quot;, nesta ordem. Depois delas vêm as mais lidas do momento, que o site calcula sozinho.
+            Estas aparecem primeiro em &quot;Em alta&quot;, nesta ordem. Depois delas vêm as mais lidas de hoje e, completando a lista, as mais lidas dos últimos dias. O site calcula sozinho.
           </p>
           <ListaOrdenavel nome="emAlta" comRemover itens={alta.filter((p) => p.emAlta).map(item)} adicionaveis={candidatas} textoVazio="Nenhuma escolhida: o ranking fica 100% automático." />
         </fieldset>

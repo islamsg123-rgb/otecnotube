@@ -139,15 +139,6 @@ main.site { padding-block: 18px 28px; min-height: 60vh; }
 .play { position: absolute; left: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; }
 .play svg { width: 13px; height: 13px; fill: #fff; margin-left: 2px; }
 
-/* Newsletter */
-.news-box { background: var(--accent); color: #fff; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-.news-box h2 { font-size: 19px; }
-.news-box p { margin: 0; opacity: 0.9; font-size: 14px; }
-.news-form { display: flex; gap: 8px; flex-wrap: wrap; }
-.news-form input { flex: 1 1 180px; min-width: 0; border: 0; border-radius: 10px; padding: 11px 12px; font: inherit; background: #fff; color: #0e1726; }
-.news-form button { background: #0b1530; color: #fff; font-weight: 700; padding: 11px 16px; border-radius: 10px; }
-.news-ok { font-weight: 600; }
-
 /* Explorar */
 .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .yt-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }

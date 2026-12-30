@@ -3,7 +3,6 @@ import { banco, categorias, configuracoes, destaquesDoTopo, emAlta } from "@/lib
 import { videosDoCanal } from "@/lib/youtube";
 import { Anuncio } from "./Anuncio";
 import { CabecalhoSecao, Destaques, ListaPosts, MiniPost, Ranking, Vazio } from "./CartoesPost";
-import { Newsletter } from "./Newsletter";
 import { CartaoVideo } from "./Videos";
 
 export const POR_PAGINA = 12;
@@ -22,7 +21,6 @@ export async function Lateral() {
         </section>
       )}
       <Anuncio posicao="lateral" />
-      <Newsletter />
     </aside>
   );
 }

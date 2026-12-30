@@ -67,6 +67,9 @@ function ok<T>(r: { data: T; error: unknown }): T {
   return r.data;
 }
 
+/** Data de N dias atrás (AAAA-MM-DD) no fuso em que o banco agrupa as leituras. */
+const diaNoFuso = (diasAtras: number) => new Date(Date.now() - diasAtras * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+
 const publicados = () =>
   db().from("posts").select(CAMPOS_RESUMO, { count: "exact" }).eq("status", "publicado").lte("publicado_em", new Date().toISOString());
 
@@ -115,10 +118,30 @@ export const bancoSupabase: Banco = {
     return (ok(r) ?? []).map(paraResumo);
   },
   async maisLidos(dias, limite) {
-    const ids = (ok(await db().rpc("mais_lidos", { p_dias: dias, p_limite: limite })) as { id: number }[]).map((x) => Number(x.id));
-    if (!ids.length) return [];
-    const posts = await this.postsPorIds(ids);
-    return ids.map((id) => posts.find((p) => p.id === id)).filter(Boolean) as PostResumo[];
+    // Não usa a função mais_lidos do banco: ela só aceita matérias publicadas nos últimos 7 dias,
+    // e o ranking ficava vazio quando o site passava uma semana sem publicar.
+    const desde = diaNoFuso(dias - 1);
+    const [leituras, marcadas, maisVistas] = await Promise.all([
+      db().from("visualizacoes_dia").select("post_id, dia, total").gte("dia", diaNoFuso(Math.max(dias, 7) - 1)).order("total", { ascending: false }).limit(1000),
+      publicados().eq("tipo", "post").eq("em_alta", true),
+      publicados().eq("tipo", "post").order("visualizacoes", { ascending: false }).limit(limite),
+    ]);
+    const recentes = new Map<number, number>();
+    const semana = new Map<number, number>();
+    for (const l of (ok(leituras) ?? []) as Linha[]) {
+      const id = Number(l.post_id);
+      semana.set(id, (semana.get(id) ?? 0) + l.total);
+      if (l.dia >= desde) recentes.set(id, (recentes.get(id) ?? 0) + l.total);
+    }
+    const ordem = (a: number, b: number) => (recentes.get(b) ?? 0) - (recentes.get(a) ?? 0) || (semana.get(b) ?? 0) - (semana.get(a) ?? 0);
+    // Folga no corte: a lista de leituras pode ter páginas ou matérias que já saíram do ar.
+    const lidas = await this.postsPorIds([...semana.keys()].sort(ordem).slice(0, limite + 20));
+    const fixas = ((ok(marcadas) ?? []) as Linha[]).map(paraResumo).sort((a, b) => ordem(a.id, b.id));
+    const doPeriodo = lidas.filter((p) => p.tipo === "post").sort((a, b) => ordem(a.id, b.id));
+    const doTotal = ((ok(maisVistas) ?? []) as Linha[]).map(paraResumo);
+    const unicos = new Map<number, PostResumo>();
+    for (const p of [...fixas, ...doPeriodo, ...doTotal]) if (!unicos.has(p.id)) unicos.set(p.id, p);
+    return [...unicos.values()].slice(0, limite);
   },
   async listarAdmin(f) {
     let q = db().from("posts").select(CAMPOS_RESUMO, { count: "exact" });
@@ -302,9 +325,6 @@ export const bancoSupabase: Banco = {
     if (linhas.length) ok(await db().from("configuracoes").upsert(linhas, { onConflict: "chave" }));
   },
 
-  async assinarNewsletter(email) {
-    ok(await db().from("newsletter").upsert({ email }, { onConflict: "email", ignoreDuplicates: true }));
-  },
   async listarNewsletter() {
     const r = ok(await db().from("newsletter").select("*").order("criado_em", { ascending: false })) as Linha[];
     return r.map((l) => ({ email: l.email, criadoEm: l.criado_em }));
